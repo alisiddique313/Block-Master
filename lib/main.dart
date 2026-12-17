@@ -55,6 +55,8 @@ class _GameScreenState extends State<GameScreen> {
   List<int> scores = [];
   int score = 0, best = 0, combo = 0, tab = 0, dailyTarget = 1200;
   bool paused = false, over = false, sound = true, daily = false;
+  bool started = false, choosingLevels = false, adventure = false;
+  int level = 1, unlockedLevel = 1;
   int? selected;
   SharedPreferences? prefs;
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
@@ -67,6 +69,7 @@ class _GameScreenState extends State<GameScreen> {
     prefs = await SharedPreferences.getInstance();
     best = prefs?.getInt('best') ?? 0;
     scores = prefs?.getStringList('scores')?.map(int.parse).toList() ?? [];
+    unlockedLevel = prefs?.getInt('unlockedLevel') ?? 1;
     if (mounted) setState(_newPieces);
   }
   void _beep() { if (sound) SystemSound.play(SystemSoundType.click); HapticFeedback.selectionClick(); }
@@ -74,11 +77,12 @@ class _GameScreenState extends State<GameScreen> {
     pieces = List.generate(3, (_) => shapes[random.nextInt(shapes.length)]);
     colors = List.generate(3, (_) => random.nextInt(palette.length));
   }
-  void _restart({bool challenge = false}) {
+  void _restart({bool challenge = false, bool adventureMode = false, int adventureLevel = 1}) {
     setState(() {
       board = List.generate(n, (_) => List.filled(n, -1)); score = 0; combo = 0;
-      paused = false; over = false; daily = challenge; dailyTarget = 1200 + (DateTime.now().day % 5) * 200;
-      selected = null; _newPieces(); tab = 0;
+      paused = false; over = false; daily = challenge; adventure = adventureMode; level = adventureLevel;
+      dailyTarget = challenge ? 1200 + (DateTime.now().day % 5) * 200 : (300 + adventureLevel * 150);
+      started = true; choosingLevels = false; selected = null; _newPieces(); tab = 0;
     });
     _beep();
   }
@@ -115,12 +119,14 @@ class _GameScreenState extends State<GameScreen> {
       selected = null;
       if (pieces.every((p)=>p.isEmpty)) _newPieces();
       if (score > best) { best = score; prefs?.setInt('best',best); }
-      if ((daily && score >= dailyTarget) || !_hasMove()) _finish();
+      if (((daily || adventure) && score >= dailyTarget) || !_hasMove()) _finish();
     });
     _beep();
   }
   void _finish() {
-    over = true; scores.add(score); scores.sort((a,b)=>b.compareTo(a));
+    over = true;
+    if (adventure && score >= dailyTarget && level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); }
+    scores.add(score); scores.sort((a,b)=>b.compareTo(a));
     if (scores.length > 10) scores = scores.take(10).toList();
     prefs?.setStringList('scores',scores.map((e)=>'$e').toList());
   }
@@ -213,8 +219,71 @@ class _GameScreenState extends State<GameScreen> {
     const SizedBox(height:20),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>over?_restart():setState(()=>paused=false),icon:Icon(over?Icons.replay:Icons.play_arrow),label:Text(over?'PLAY AGAIN':'RESUME'))),
     if(over)TextButton(onPressed:()=>setState(()=>tab=2),child:const Text('VIEW LEADERBOARD')),
   ])))));
+
+  Widget _homePage() => Scaffold(
+    body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _header(), const SizedBox(height: 36),
+      Center(child: Container(width: 92, height: 92, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF8178FF), Color(0xFF554BDA)]), borderRadius: BorderRadius.circular(28)), child: const Icon(Icons.grid_view_rounded, size: 52, color: Colors.white))),
+      const SizedBox(height: 22),
+      const Text('BLOCK MASTER', textAlign: TextAlign.center, style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+      const SizedBox(height: 8),
+      Text('A little puzzle. A lot of satisfaction.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
+      const SizedBox(height: 34),
+      _modeCard('ADVENTURE', 'Explore worlds, beat levels and unlock new challenges.', Icons.explore_rounded, palette[0], 'LEVELS & MISSIONS', () => setState(() => choosingLevels = true)),
+      const SizedBox(height: 14),
+      _modeCard('CLASSIC', 'No time limit. Keep placing blocks and chase your best score.', Icons.all_inclusive_rounded, palette[2], 'ENDLESS PUZZLE', () => _restart()),
+      const SizedBox(height: 22),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.emoji_events, size: 17, color: palette[1]), const SizedBox(width: 7), Text('PERSONAL BEST  $best', style: TextStyle(color: muted, fontWeight: FontWeight.bold, fontSize: 12))]),
+    ]))),
+  );
+
+  Widget _modeCard(String title, String subtitle, IconData icon, Color color, String tag, VoidCallback onTap) =>
+    Material(color: panel, borderRadius: BorderRadius.circular(22), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(22), child: Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: color.withValues(alpha: .32))),
+      child: Row(children: [
+        Container(width: 58, height: 58, decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: color, size: 31)),
+        const SizedBox(width: 16),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tag, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          const SizedBox(height: 5), Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: muted, fontSize: 12, height: 1.35)),
+        ])),
+        Icon(Icons.arrow_forward_ios_rounded, size: 17, color: color),
+      ]),
+    )));
+
+  Widget _levelsPage() => Scaffold(
+    body: SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back)), const Text('ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 1))]),
+      Text('Choose your next challenge', style: TextStyle(color: muted)),
+      const SizedBox(height: 18),
+      Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)), child: Row(children: [
+        Icon(Icons.flag_rounded, color: palette[1], size: 27), const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('YOUR JOURNEY', style: TextStyle(fontWeight: FontWeight.w900)), Text('Level $unlockedLevel unlocked', style: TextStyle(color: muted, fontSize: 12))])),
+      ])),
+      const SizedBox(height: 18),
+      Expanded(child: GridView.builder(itemCount: 30, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 12, mainAxisSpacing: 12), itemBuilder: (context, index) {
+        final number = index + 1;
+        final locked = number > unlockedLevel;
+        final complete = number < unlockedLevel;
+        final tint = locked ? muted : (complete ? palette[2] : palette[0]);
+        return Material(color: tint.withValues(alpha: locked ? .07 : .15), borderRadius: BorderRadius.circular(17), child: InkWell(
+          onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
+          borderRadius: BorderRadius.circular(17),
+          child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: tint.withValues(alpha: .45))), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(locked ? Icons.lock_rounded : (complete ? Icons.check_circle_rounded : Icons.play_circle_fill_rounded), color: tint, size: 23),
+            const SizedBox(height: 5), Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : null)),
+            Text(complete ? 'DONE' : (locked ? 'LOCKED' : 'PLAY'), style: TextStyle(fontSize: 8, color: muted, fontWeight: FontWeight.bold)),
+          ])),
+        ));
+      })),
+    ]))),
+  );
+
   @override
   Widget build(BuildContext context){
+    if (!started) return choosingLevels ? _levelsPage() : _homePage();
     final content=Scaffold(body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(16,10,16,12),child:Column(children:[
       _header(),if(tab==0)...[const SizedBox(height:16),_stats(),const SizedBox(height:14),Expanded(child:_board()),const SizedBox(height:12),_tray(),const SizedBox(height:10),_actions()]else Expanded(child:_page()),
     ]))),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
