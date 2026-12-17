@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:block_master/main.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('shows the Block Master game screen', (tester) async {
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
