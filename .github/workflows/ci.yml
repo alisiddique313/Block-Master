@@ -37,8 +37,16 @@ jobs:
       - run: dart run flutter_native_splash:create
       - name: Set display name
         run: |
-          sed -i 's/android:label="block_master"/android:label="Block Master"/' android/app/src/main/AndroidManifest.xml
-          if [ -f ios/Runner/Info.plist ]; then /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Block Master' ios/Runner/Info.plist 2>/dev/null || true; fi
+          python3 - <<'PY'
+          import pathlib, plistlib, re
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', manifest.read_text()))
+          plist = pathlib.Path("ios/Runner/Info.plist")
+          if plist.exists():
+              data = plistlib.loads(plist.read_bytes())
+              data["CFBundleDisplayName"] = "Block Master"
+              plist.write_bytes(plistlib.dumps(data, fmt=plistlib.FMT_XML))
+          PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
