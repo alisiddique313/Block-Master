@@ -130,21 +130,6 @@ class _GameScreenState extends State<GameScreen> {
     ]))),
   );
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16,10,16,12), child: Column(children: [
-      _header(),
-      if (tab == 0) ...[
-        const SizedBox(height: 16), _stats(), const SizedBox(height: 14),
-        Expanded(child: _board()), const SizedBox(height: 12), _tray(), const SizedBox(height: 10), _actions(),
-      ] else Expanded(child: _page()),
-    ]))),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations: const [
-      NavigationDestination(icon: Icon(Icons.grid_4x4_rounded),label:'Play'),
-      NavigationDestination(icon: Icon(Icons.calendar_today_rounded),label:'Daily'),
-      NavigationDestination(icon: Icon(Icons.emoji_events_rounded),label:'Scores'),
-    ]),
-  );
   Widget _header() => Row(children: [
     Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF8178FF),Color(0xFF554BDA)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.grid_view_rounded,color:Colors.white)),
     const SizedBox(width:10),const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK MASTER',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3)),Text('PUZZLE • RELAX • REPEAT',style:TextStyle(fontSize:9,letterSpacing:1.1))]),
@@ -224,8 +209,8 @@ class GridPainter extends CustomPainter{
   final List<List<int>> board;final bool dark;
   @override
   void paint(Canvas canvas,Size size){
-    final cell=size.width/8;final empty=Paint()..color=dark?const Color(0xFF1B1F2D):const Color(0xFFE5E8F2);
-    final border=Paint()..color=dark?const Color(0xFF303548):const Color(0xFFD0D5E3)..style=PaintingStyle.stroke..strokeWidth=.6;
+    final cell=size.width/8;final empty=Paint()..color=(dark?const Color(0xFF1B1F2D):const Color(0xFFE5E8F2));
+    final border=Paint()..color=(dark?const Color(0xFF303548):const Color(0xFFD0D5E3))..style=PaintingStyle.stroke..strokeWidth=.6;
     for(var r=0;r<8;r++){for(var c=0;c<8;c++){
       final rect=Rect.fromLTWH(c*cell+2,r*cell+2,cell-4,cell-4);final rr=RRect.fromRectAndRadius(rect,Radius.circular(cell*.13));
       canvas.drawRRect(rr,empty);canvas.drawRRect(rr,border);
