@@ -31,7 +31,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
+      - run: base64 --decode assets/branding/app_icon.png.base64 > assets/branding/app_icon.png
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: dart run flutter_native_splash:create
+      - name: Set display name
+        run: |
+          sed -i 's/android:label="block_master"/android:label="Block Master"/' android/app/src/main/AndroidManifest.xml
+          if [ -f ios/Runner/Info.plist ]; then /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Block Master' ios/Runner/Info.plist 2>/dev/null || true; fi
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
@@ -48,5 +55,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
+      - run: base64 --decode assets/branding/app_icon.png.base64 > assets/branding/app_icon.png
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: dart run flutter_native_splash:create
+      - name: Set display name
+        run: |
+          sed -i 's/android:label="block_master"/android:label="Block Master"/' android/app/src/main/AndroidManifest.xml
+          if [ -f ios/Runner/Info.plist ]; then /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Block Master' ios/Runner/Info.plist 2>/dev/null || true; fi
       - run: flutter build ios --release --no-codesign
