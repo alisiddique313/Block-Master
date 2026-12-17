@@ -28,7 +28,16 @@ jobs:
       - run: dart run flutter_native_splash:create
       - name: Set display name
         run: |
-          sed -i 's/android:label="block_master"/android:label="Block Master"/' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import pathlib, plistlib, re
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', manifest.read_text()))
+          plist = pathlib.Path("ios/Runner/Info.plist")
+          if plist.exists():
+              data = plistlib.loads(plist.read_bytes())
+              data["CFBundleDisplayName"] = "Block Master"
+              plist.write_bytes(plistlib.dumps(data, fmt=plistlib.FMT_XML))
+          PY
       - run: flutter build apk --release
       - name: Read version
         id: version
