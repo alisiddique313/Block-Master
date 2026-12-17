@@ -146,12 +146,28 @@ class _GameScreenState extends State<GameScreen> {
     const SizedBox(height:4),Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
   ])));
   Widget _board()=>LayoutBuilder(builder:(context,box){
-    final side=math.min(box.maxWidth,box.maxHeight);
+    final side=box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
     return Center(child:SizedBox(width:side,height:side,child:GestureDetector(
       onTapDown:(d){if(selected==null||paused||over)return;final cell=side/8;_place(selected!,(d.localPosition.dy/cell).floor(),(d.localPosition.dx/cell).floor());},
       child:DragTarget<int>(
         onAcceptWithDetails:(d){final cell=side/8;final local=(context.findRenderObject() as RenderBox).globalToLocal(d.offset);_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());},
-        builder:(context,candidates,rejected)=>CustomPaint(painter:GridPainter(board:board,dark:isDark),child:const SizedBox.expand()),
+        builder:(context,candidates,rejected)=>GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
+          itemCount: 64,
+          itemBuilder: (context, index) {
+            final value = board[index ~/ 8][index % 8];
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                color: value >= 0 ? palette[value] : (isDark ? const Color(0xFF1B1F2D) : const Color(0xFFE5E8F2)),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: isDark ? const Color(0xFF303548) : const Color(0xFFD0D5E3), width: .6),
+              ),
+            );
+          },
+        ),
       ),
     )));
   });
