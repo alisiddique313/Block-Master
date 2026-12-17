@@ -26,7 +26,9 @@ jobs:
       - name: Read version
         id: version
         shell: bash
-        run: echo "version=$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r')" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(sed -n '/^version:/s/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
