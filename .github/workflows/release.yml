@@ -5,7 +5,6 @@ on:
     paths:
       - "pubspec.yaml"
       - "lib/**"
-      - "ios/**"
       - "android/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
@@ -21,8 +20,20 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
+      - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
+      - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: dart run flutter_native_splash:create
+      - name: Set Android display name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', content))
+          PY
       - run: flutter build apk --release
       - name: Read version
         id: version

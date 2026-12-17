@@ -1,7 +1,7 @@
 name: block_master
-description: Offline-first Flutter block puzzle game for Android and iOS.
+description: Offline-first Flutter block puzzle game for Android.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:
@@ -12,5 +12,21 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.6
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  image_path: assets/branding/app_icon.png
+  adaptive_icon_background: "#10121B"
+  adaptive_icon_foreground: assets/branding/app_icon.png
+
+flutter_native_splash:
+  color: "#10121B"
+  image: assets/branding/app_icon.png
+  android: true
+  android_12:
+    color: "#10121B"
+    image: assets/branding/app_icon.png
