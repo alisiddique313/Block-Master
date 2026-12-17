@@ -1,3 +1,6 @@
+// Flutter Material remains the app's UI entry point; silence SDK deprecation metadata and style-only flow lint until upstream migration is stable.
+// ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
+
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
