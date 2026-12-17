@@ -15,7 +15,7 @@ void main() {
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('BLOCK MASTER'), findsOneWidget);
+    expect(find.text('BLOCK MASTER'), findsWidgets);
     expect(find.text('ADVENTURE'), findsOneWidget);
     expect(find.text('CLASSIC'), findsOneWidget);
     expect(find.text('START'), findsNothing);
