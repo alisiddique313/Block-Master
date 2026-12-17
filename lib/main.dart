@@ -58,6 +58,7 @@ class _GameScreenState extends State<GameScreen> {
   bool started = false, choosingLevels = false, adventure = false;
   int level = 1, unlockedLevel = 1;
   int? selected;
+  double boardCellUnit = 18;
   SharedPreferences? prefs;
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
   Color get panel => isDark ? const Color(0xFF1B1F2D) : Colors.white;
@@ -77,6 +78,17 @@ class _GameScreenState extends State<GameScreen> {
     pieces = List.generate(3, (_) => shapes[random.nextInt(shapes.length)]);
     colors = List.generate(3, (_) => random.nextInt(palette.length));
   }
+  void _exitToMenu() {
+    setState(() {
+      started = false;
+      choosingLevels = adventure && !daily;
+      paused = false;
+      over = false;
+      selected = null;
+      tab = 0;
+    });
+  }
+
   void _restart({bool challenge = false, bool adventureMode = false, int adventureLevel = 1}) {
     setState(() {
       board = List.generate(n, (_) => List.filled(n, -1)); score = 0; combo = 0;
@@ -141,6 +153,7 @@ class _GameScreenState extends State<GameScreen> {
   );
 
   Widget _header() => Row(children: [
+    if (started) IconButton(onPressed: _exitToMenu, tooltip: 'Back to menu', icon: const Icon(Icons.arrow_back_rounded)),
     Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF8178FF),Color(0xFF554BDA)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.grid_view_rounded,color:Colors.white)),
     const SizedBox(width:10),const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK MASTER',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3)),Text('PUZZLE • RELAX • REPEAT',style:TextStyle(fontSize:9,letterSpacing:1.1))]),
     const Spacer(),IconButton(onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),IconButton(onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode:Icons.dark_mode)),
@@ -156,6 +169,7 @@ class _GameScreenState extends State<GameScreen> {
   ])));
   Widget _board()=>LayoutBuilder(builder:(context,box){
     final side=box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
+    boardCellUnit = (side - 21) / 8;
     return Center(child:SizedBox(width:side,height:side,child:GestureDetector(
       onTapDown:(d){if(selected==null||paused||over)return;final cell=side/8;_place(selected!,(d.localPosition.dy/cell).floor(),(d.localPosition.dx/cell).floor());},
       child:DragTarget<int>(
@@ -184,7 +198,7 @@ class _GameScreenState extends State<GameScreen> {
     Row(children:[Text('YOUR BLOCKS',style:TextStyle(color:muted,fontSize:10,fontWeight:FontWeight.bold,letterSpacing:1.3)),const Spacer(),Text('DRAG OR TAP A BLOCK',style:TextStyle(color:muted,fontSize:9))]),
     const SizedBox(height:10),Row(children:List.generate(3,(i)=>Expanded(child:Center(child:pieces.length<=i||pieces[i].isEmpty?const SizedBox(height:64):Draggable<int>(
       data:i,onDragStarted:()=>setState(()=>selected=i),onDragEnd:(_)=>setState(()=>selected=null),
-      feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],18)),
+      feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],boardCellUnit)),
       child:GestureDetector(onTap:()=>setState(()=>selected=i),child:Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),border:Border.all(color:selected==i?palette[colors[i]]:Colors.transparent,width:1.5)),child:_piece(pieces[i],palette[colors[i]],14))),
     ))))),
   ]));
@@ -296,7 +310,13 @@ class _GameScreenState extends State<GameScreen> {
     ]))),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
       NavigationDestination(icon:Icon(Icons.grid_4x4),label:'Play'),NavigationDestination(icon:Icon(Icons.calendar_today),label:'Daily'),NavigationDestination(icon:Icon(Icons.emoji_events),label:'Scores'),
     ]));
-    return Stack(children:[content,if(paused||over)_overlay()]);
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _exitToMenu();
+      },
+      child: Stack(children:[content,if(paused||over)_overlay()]),
+    );
   }
 }
 
