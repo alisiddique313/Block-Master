@@ -33,21 +33,21 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   static const n = 8;
   final random = math.Random();
-  final shapes = <List<Point<int>>>[
-    [const Point(0,0)], [const Point(0,0),const Point(1,0)], [const Point(0,0),const Point(0,1)],
-    [const Point(0,0),const Point(1,0),const Point(2,0)], [const Point(0,0),const Point(0,1),const Point(0,2)],
-    [const Point(0,0),const Point(1,0),const Point(0,1),const Point(1,1)],
-    [const Point(0,0),const Point(1,0),const Point(2,0),const Point(1,1)],
-    [const Point(1,0),const Point(0,1),const Point(1,1),const Point(2,1)],
-    [const Point(0,0),const Point(0,1),const Point(1,1),const Point(2,1)],
-    [const Point(0,0),const Point(1,0),const Point(1,1),const Point(2,1)],
-    [const Point(0,0),const Point(1,0),const Point(2,0),const Point(3,0)],
-    [const Point(0,0),const Point(0,1),const Point(0,2),const Point(0,3)],
-    [const Point(0,0),const Point(1,0),const Point(2,0),const Point(0,1),const Point(1,1),const Point(2,1)],
-    [const Point(0,0),const Point(1,0),const Point(2,0),const Point(1,1),const Point(1,2)],
+  final shapes = <List<math.Point<int>>>[
+    [const math.Point(0,0)], [const math.Point(0,0),const math.Point(1,0)], [const math.Point(0,0),const math.Point(0,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0)], [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(0,1),const math.Point(1,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(1,1)],
+    [const math.Point(1,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(1,1),const math.Point(2,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(3,0)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2),const math.Point(0,3)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(1,1),const math.Point(1,2)],
   ];
   List<List<int>> board = List.generate(n, (_) => List.filled(n, -1));
-  List<List<Point<int>>> pieces = [];
+  List<List<math.Point<int>>> pieces = [];
   List<int> colors = [];
   List<int> scores = [];
   int score = 0, best = 0, combo = 0, tab = 0, dailyTarget = 1200;
@@ -79,7 +79,7 @@ class _GameScreenState extends State<GameScreen> {
     });
     _beep();
   }
-  bool _fits(List<Point<int>> shape, int row, int col) {
+  bool _fits(List<math.Point<int>> shape, int row, int col) {
     for (final p in shape) {
       final r = row + p.y, c = col + p.x;
       if (r < 0 || c < 0 || r >= n || c >= n || board[r][c] != -1) return false;
@@ -179,8 +179,8 @@ class _GameScreenState extends State<GameScreen> {
       child:GestureDetector(onTap:()=>setState(()=>selected=i),child:Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),border:Border.all(color:selected==i?palette[colors[i]]:Colors.transparent,width:1.5)),child:_piece(pieces[i],palette[colors[i]],14))),
     ))))),
   ]));
-  Widget _piece(List<Point<int>> shape,Color color,double unit){
-    final w=(shape.map((p)=>p.x).reduce((a, b) => a > b ? a : b)+1)*unit,h=(shape.map((p)=>p.y).reduce(math.max)+1)*unit;
+  Widget _piece(List<math.Point<int>> shape,Color color,double unit){
+    final w=(shape.map((p)=>p.x).reduce((a, b) => a > b ? a : b)+1)*unit,h=(shape.map((p)=>p.y).reduce((a, b) => a > b ? a : b)+1)*unit;
     return SizedBox(width:w,height:h,child:Stack(children:shape.map((p)=>Positioned(left:p.x*unit,top:p.y*unit,child:Container(width:unit-2,height:unit-2,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))))).toList()));
   }
   Widget _actions()=>Row(children:[
