@@ -109,6 +109,7 @@ class _GameScreenState extends State<GameScreen> {
         for (final c in cols) { for (var r=0;r<n;r++) { board[r][c] = -1; } }
       } else { combo = 0; }
       pieces[index] = [];
+      selected = null;
       if (pieces.every((p)=>p.isEmpty)) _newPieces();
       if (score > best) { best = score; prefs?.setInt('best',best); }
       if ((daily && score >= dailyTarget) || !_hasMove()) _finish();
@@ -163,7 +164,7 @@ class _GameScreenState extends State<GameScreen> {
     ))))),
   ]));
   Widget _piece(List<Point<int>> shape,Color color,double unit){
-    final w=(shape.map((p)=>p.x).reduce(math.max)+1)*unit,h=(shape.map((p)=>p.y).reduce(math.max)+1)*unit;
+    final w=(shape.map((p)=>p.x).reduce((a, b) => a > b ? a : b)+1)*unit,h=(shape.map((p)=>p.y).reduce(math.max)+1)*unit;
     return SizedBox(width:w,height:h,child:Stack(children:shape.map((p)=>Positioned(left:p.x*unit,top:p.y*unit,child:Container(width:unit-2,height:unit-2,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))))).toList()));
   }
   Widget _actions()=>Row(children:[
