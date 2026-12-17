@@ -22,7 +22,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
-      - run: base64 --decode assets/branding/app_icon.png.base64 > assets/branding/app_icon.png
+      - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: dart run flutter_native_splash:create
