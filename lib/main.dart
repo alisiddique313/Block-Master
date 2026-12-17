@@ -216,7 +216,7 @@ class _GameScreenState extends State<GameScreen> {
     Icon(over?Icons.emoji_events:Icons.pause_circle_filled,size:54,color:over?const Color(0xFFFFB547):palette[0]),const SizedBox(height:12),
     Text(over?((daily || adventure)&&score>=dailyTarget?'LEVEL COMPLETE':'GAME OVER'):'GAME PAUSED',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21)),
     const SizedBox(height:8),Text(over?'Your score: $score':'Your board is waiting.',style:TextStyle(color:muted)),
-    const SizedBox(height:20),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>over?_restart():setState(()=>paused=false),icon:Icon(over?Icons.replay:Icons.play_arrow),label:Text(over?'PLAY AGAIN':'RESUME'))),
+    const SizedBox(height:20),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:(){if(over){if(adventure&&score>=dailyTarget){_restart(adventureMode:true,adventureLevel:level+1);}else{_restart(challenge:daily,adventureMode:adventure,adventureLevel:level);}}else{setState(()=>paused=false);}},icon:Icon(over?Icons.replay:Icons.play_arrow),label:Text(over?(adventure&&score>=dailyTarget?'NEXT LEVEL':'PLAY AGAIN'):'RESUME'))),
     if(over)TextButton(onPressed:()=>setState(()=>tab=2),child:const Text('VIEW LEADERBOARD')),
   ])))));
 
