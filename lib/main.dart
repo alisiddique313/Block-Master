@@ -214,7 +214,7 @@ class _GameScreenState extends State<GameScreen> {
   }
   Widget _overlay()=>Positioned.fill(child:ColoredBox(color:Colors.black.withValues(alpha:.72),child:Center(child:Container(margin:const EdgeInsets.all(28),padding:const EdgeInsets.all(25),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(26)),child:Column(mainAxisSize:MainAxisSize.min,children:[
     Icon(over?Icons.emoji_events:Icons.pause_circle_filled,size:54,color:over?const Color(0xFFFFB547):palette[0]),const SizedBox(height:12),
-    Text(over?(daily&&score>=dailyTarget?'CHALLENGE COMPLETE':'GAME OVER'):'GAME PAUSED',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21)),
+    Text(over?((daily || adventure)&&score>=dailyTarget?'LEVEL COMPLETE':'GAME OVER'):'GAME PAUSED',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21)),
     const SizedBox(height:8),Text(over?'Your score: $score':'Your board is waiting.',style:TextStyle(color:muted)),
     const SizedBox(height:20),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>over?_restart():setState(()=>paused=false),icon:Icon(over?Icons.replay:Icons.play_arrow),label:Text(over?'PLAY AGAIN':'RESUME'))),
     if(over)TextButton(onPressed:()=>setState(()=>tab=2),child:const Text('VIEW LEADERBOARD')),
@@ -283,7 +283,14 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context){
-    if (!started) return choosingLevels ? _levelsPage() : _homePage();
+    if (!started) return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: choosingLevels
+          ? KeyedSubtree(key: const ValueKey('adventure-levels'), child: _levelsPage())
+          : KeyedSubtree(key: const ValueKey('main-menu'), child: _homePage()),
+    );
     final content=Scaffold(body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(16,10,16,12),child:Column(children:[
       _header(),if(tab==0)...[const SizedBox(height:16),_stats(),const SizedBox(height:14),Expanded(child:_board()),const SizedBox(height:12),_tray(),const SizedBox(height:10),_actions()]else Expanded(child:_page()),
     ]))),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
