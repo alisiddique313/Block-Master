@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:block_master/main.dart';
@@ -8,8 +9,9 @@ void main() {
   });
 
   testWidgets('opens directly on Adventure and Classic mode selection', (tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 1200));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
 
@@ -24,13 +26,14 @@ void main() {
     expect(find.text('1'), findsWidgets);
     expect(find.text('LOCKED'), findsWidgets);
 
-    await tester.view.resetPhysicalSize();
-    await tester.view.resetDevicePixelRatio();
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 
   testWidgets('Classic mode starts the puzzle and pause overlay resumes', (tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 1200));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
 
@@ -49,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('GAME PAUSED'), findsNothing);
 
-    await tester.view.resetPhysicalSize();
-    await tester.view.resetDevicePixelRatio();
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }
