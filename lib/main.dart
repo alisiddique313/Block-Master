@@ -231,7 +231,20 @@ class GridPainter extends CustomPainter{
     for(var r=0;r<8;r++){for(var c=0;c<8;c++){
       final rect=Rect.fromLTWH(c*cell+2,r*cell+2,cell-4,cell-4);final rr=RRect.fromRectAndRadius(rect,Radius.circular(cell*.13));
       canvas.drawRRect(rr,empty);canvas.drawRRect(rr,border);
-      final value=board[r][c];if(value>=0){canvas.drawRRect(rr,Paint()..color=palette[value]);canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(1.5),Radius.circular(cell*.13)),Paint()..color=Colors.white.withValues(alpha:.17)..style=PaintingStyle.stroke..strokeWidth=1.2);}
+      final value = board[r][c];
+      if (value >= 0) {
+        canvas.drawRRect(rr, Paint()..color = palette[value]);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            rect.deflate(1.5),
+            Radius.circular(cell * .13),
+          ),
+          Paint()
+            ..color = Colors.white.withValues(alpha: .17)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
+      }
     }}
   }
   @override
