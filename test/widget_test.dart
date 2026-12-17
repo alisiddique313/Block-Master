@@ -7,25 +7,49 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('shows the Block Master game screen', (tester) async {
+  testWidgets('opens directly on Adventure and Classic mode selection', (tester) async {
+    await tester.view.setPhysicalSize(const Size(900, 1200));
+    await tester.view.setDevicePixelRatio(1);
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
+
     expect(find.text('BLOCK MASTER'), findsOneWidget);
+    expect(find.text('ADVENTURE'), findsOneWidget);
+    expect(find.text('CLASSIC'), findsOneWidget);
+    expect(find.text('START'), findsNothing);
+
+    await tester.tap(find.text('ADVENTURE'));
+    await tester.pumpAndSettle();
+    expect(find.text('YOUR JOURNEY'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+    expect(find.text('LOCKED'), findsWidgets);
+
+    await tester.view.resetPhysicalSize();
+    await tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('Classic mode starts the puzzle and pause overlay resumes', (tester) async {
+    await tester.view.setPhysicalSize(const Size(900, 1200));
+    await tester.view.setDevicePixelRatio(1);
+    await tester.pumpWidget(const BlockMasterApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('CLASSIC'));
+    await tester.pumpAndSettle();
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.text('BEST'), findsOneWidget);
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
-  });
 
-  testWidgets('pause overlay resumes the game', (tester) async {
-    await tester.pumpWidget(const BlockMasterApp());
-    await tester.pumpAndSettle();
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
     expect(find.text('GAME PAUSED'), findsOneWidget);
     await tester.tap(find.text('RESUME'));
     await tester.pumpAndSettle();
     expect(find.text('GAME PAUSED'), findsNothing);
+
+    await tester.view.resetPhysicalSize();
+    await tester.view.resetDevicePixelRatio();
   });
 }
