@@ -16,7 +16,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
+      - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
       - run: flutter pub get
       - run: dart format .
       - run: flutter analyze --no-pub
@@ -24,28 +24,26 @@ jobs:
   android-apk:
     runs-on: ubuntu-latest
     needs: analyze-test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
+      - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
       - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: dart run flutter_native_splash:create
-      - name: Set display name
+      - name: Set Android display name
         run: |
           python3 - <<'PY'
-          import pathlib, plistlib, re
-          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
-          manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', manifest.read_text()))
-          plist = pathlib.Path("ios/Runner/Info.plist")
-          if plist.exists():
-              data = plistlib.loads(plist.read_bytes())
-              data["CFBundleDisplayName"] = "Block Master"
-              plist.write_bytes(plistlib.dumps(data, fmt=plistlib.FMT_XML))
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', content))
           PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -53,22 +51,3 @@ jobs:
           name: Block-Master-Android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-  ios-build:
-    runs-on: macos-latest
-    needs: analyze-test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
-      - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
-      - run: flutter pub get
-      - run: dart run flutter_launcher_icons
-      - run: dart run flutter_native_splash:create
-      - name: Set display name
-        run: |
-          sed -i 's/android:label="block_master"/android:label="Block Master"/' android/app/src/main/AndroidManifest.xml
-          if [ -f ios/Runner/Info.plist ]; then /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Block Master' ios/Runner/Info.plist 2>/dev/null || true; fi
-      - run: flutter build ios --release --no-codesign
