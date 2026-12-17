@@ -19,6 +19,7 @@ jobs:
         with:
           channel: stable
           cache: true
+      - run: flutter create --platforms=android,ios --project-name block_master --org com.alisiddique313 .
       - run: flutter pub get
       - run: flutter build apk --release
       - name: Read version
