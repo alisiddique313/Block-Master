@@ -56,7 +56,7 @@ class _GameScreenState extends State<GameScreen> {
   List<int> colors = [];
   List<int> scores = [];
   int score = 0, best = 0, combo = 0, tab = 0, dailyTarget = 1200;
-  bool paused = false, over = false, sound = true, daily = false;
+  bool paused = false, over = false, daily = false;
   bool started = false, choosingLevels = false, adventure = false;
   int level = 1, unlockedLevel = 1;
   int? selected;
@@ -247,11 +247,10 @@ class _GameScreenState extends State<GameScreen> {
   void _finish() {
     over = true;
     if (adventure && _objectivesComplete) {
-      completedLevels.add(level);
+      final firstCompletion = completedLevels.add(level);
       prefs?.setStringList('completedLevels', completedLevels.map((e) => '$e').toList());
       if (level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); }
-      adventureRewards += 3;
-      prefs?.setInt('adventureRewards', adventureRewards);
+      if (firstCompletion) { adventureRewards += 3; prefs?.setInt('adventureRewards', adventureRewards); }
     }
     scores.add(score); scores.sort((a,b)=>b.compareTo(a));
     if (scores.length > 10) scores = scores.take(10).toList();
