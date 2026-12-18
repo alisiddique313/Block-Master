@@ -357,7 +357,7 @@ class _GameScreenState extends State<GameScreen> {
           },
         ),
         if (previewRows.isNotEmpty || previewCols.isNotEmpty)
-          Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFFC45C), borderRadius: BorderRadius.circular(10)), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), child: Text('${previewRows.length > 0 ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.length > 0 ? 'COLUMN ×${previewCols.length}' : ''} CLEAR', style: const TextStyle(color: Color(0xFF34230A), fontSize: 10, fontWeight: FontWeight.w900))))),
+          Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFFC45C), borderRadius: BorderRadius.circular(10)), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), child: Text('${previewRows.isNotEmpty ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.isNotEmpty ? 'COLUMN ×${previewCols.length}' : ''} CLEAR', style: const TextStyle(color: Color(0xFF34230A), fontSize: 10, fontWeight: FontWeight.w900))))),
       ]),
       ),
     )));
