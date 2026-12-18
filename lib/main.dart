@@ -161,7 +161,7 @@ class _GameScreenState extends State<GameScreen> {
     if (paused || over || index < 0 || index >= 3 || pieces[index].isEmpty) return;
     final shape = pieces[index];
     if (!_fits(shape,row,col)) return;
-    var foundStars = 0, foundPink = 0, foundBlue = 0;
+    var foundStars = 0, foundPink = 0, foundBlue = 0, cleared = 0;
     setState(() {
       for (final p in shape) {
         board[row+p.y][col+p.x] = colors[index];
@@ -177,7 +177,7 @@ class _GameScreenState extends State<GameScreen> {
       score += shape.length * 10;
       final rows = [for (var r=0;r<n;r++) if (board[r].every((v)=>v>=0)) r];
       final cols = [for (var c=0;c<n;c++) if (List.generate(n,(r)=>board[r][c]).every((v)=>v>=0)) c];
-      final cleared = rows.length + cols.length;
+      cleared = rows.length + cols.length;
       if (cleared > 0) {
         combo++;
         score += cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
