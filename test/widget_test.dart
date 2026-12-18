@@ -1,4 +1,4 @@
-import 'dart:ui' show Size;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:block_master/main.dart';
@@ -44,6 +44,14 @@ void main() {
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
+    expect(find.text('TOUCH & DRAG'), findsOneWidget);
+    expect(find.byType(Draggable<int>), findsNWidgets(3));
+
+    final block = find.byType(Draggable<int>).first;
+    final board = find.byType(DragTarget<int>);
+    await tester.drag(block, tester.getCenter(board) - tester.getCenter(block));
+    await tester.pumpAndSettle();
+    expect(find.text('0'), findsNothing);
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
@@ -70,6 +78,11 @@ void main() {
     expect(find.text('0/5'), findsNWidgets(3));
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
+    await tester.tap(find.byTooltip('Audio settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Background music'), findsOneWidget);
+    expect(find.text('Sound effects'), findsOneWidget);
+    expect(find.text('Voice announcements'), findsOneWidget);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

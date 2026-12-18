@@ -17,6 +17,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
+      - run: python3 tool/generate_audio.py
       - run: flutter pub get
       - run: dart format .
       - run: flutter analyze --no-pub
@@ -31,6 +32,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
+      - run: python3 tool/generate_audio.py
       - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
@@ -44,7 +46,21 @@ jobs:
           content = manifest.read_text()
           manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', content))
           PY
-      - run: flutter build apk --release
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Build Android APK with transient dependency retry
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --release && exit 0
+            echo "Gradle dependency download failed; retrying in $((attempt * 25)) seconds..."
+            sleep $((attempt * 25))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Block-Master-Android

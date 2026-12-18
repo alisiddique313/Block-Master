@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const BlockMasterApp());
@@ -55,7 +56,7 @@ class _GameScreenState extends State<GameScreen> {
   List<int> colors = [];
   List<int> scores = [];
   int score = 0, best = 0, combo = 0, tab = 0, dailyTarget = 1200;
-  bool paused = false, over = false, sound = true, daily = false;
+  bool paused = false, over = false, daily = false;
   bool started = false, choosingLevels = false, adventure = false;
   int level = 1, unlockedLevel = 1;
   int? selected;
@@ -63,6 +64,16 @@ class _GameScreenState extends State<GameScreen> {
   final FlutterTts tts = FlutterTts();
   bool voiceEnabled = true;
   bool effectsEnabled = true;
+  bool musicEnabled = true;
+  final AudioPlayer _musicPlayer = AudioPlayer();
+  final AudioPlayer _effectsPlayer = AudioPlayer();
+  final AudioPlayer _collectPlayer = AudioPlayer();
+  final AudioPlayer _victoryPlayer = AudioPlayer();
+  Set<int> previewRows = {};
+  Set<int> previewCols = {};
+  Offset _dragAnchorOffset = Offset.zero;
+  Set<int> completedLevels = {};
+  int adventureRewards = 0;
   List<List<int>> collectibles = List.generate(n, (_) => List.filled(n, -1));
   final List<int> collected = [0, 0, 0];
   int? previewRow, previewCol, previewIndex;
@@ -81,6 +92,19 @@ class _GameScreenState extends State<GameScreen> {
     unlockedLevel = prefs?.getInt('unlockedLevel') ?? 1;
     voiceEnabled = prefs?.getBool('voiceEnabled') ?? true;
     effectsEnabled = prefs?.getBool('effectsEnabled') ?? true;
+    musicEnabled = prefs?.getBool('musicEnabled') ?? true;
+    completedLevels = (prefs?.getStringList('completedLevels') ?? []).map(int.parse).toSet();
+    adventureRewards = prefs?.getInt('adventureRewards') ?? 0;
+    try {
+      await _musicPlayer.setReleaseMode(ReleaseMode.loop);
+      await _musicPlayer.setVolume(0.18);
+      await _effectsPlayer.setVolume(0.82);
+      await _collectPlayer.setVolume(0.82);
+      await _victoryPlayer.setVolume(0.82);
+      if (musicEnabled) { await _musicPlayer.play(AssetSource('audio/music.wav')); }
+    } catch (_) {
+      // Audio plugins may be unavailable in widget tests or on unsupported devices.
+    }
     try {
       await tts.setLanguage('en-US');
       await tts.setSpeechRate(0.48);
@@ -89,7 +113,23 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (mounted) setState(_newPieces);
   }
-  void _beep() { if (sound && effectsEnabled) SystemSound.play(SystemSoundType.click); HapticFeedback.selectionClick(); }
+  void _beep() { if (effectsEnabled) _playEffect('block.wav'); HapticFeedback.selectionClick(); }
+  Future<void> _playEffect(String file) async {
+    if (!effectsEnabled) return;
+    final player = file == 'collect.wav' ? _collectPlayer : (file == 'victory.wav' ? _victoryPlayer : _effectsPlayer);
+    try { await player.stop(); await player.play(AssetSource('audio/$file')); } catch (_) { }
+  }
+  Future<void> _setMusic(bool enabled) async {
+    musicEnabled = enabled;
+    await prefs?.setBool('musicEnabled', enabled);
+    try {
+      if (enabled) { await _musicPlayer.resume(); }
+      else { await _musicPlayer.pause(); }
+    } catch (_) {
+      if (enabled) { try { await _musicPlayer.play(AssetSource('audio/music.wav')); } catch (_) { } }
+    }
+    if (mounted) setState(() {});
+  }
   Future<void> _say(String phrase) async {
     if (!voiceEnabled) return;
     try {
@@ -100,7 +140,7 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
   void _playBlast() {
-    if (sound && effectsEnabled) SystemSound.play(SystemSoundType.alert);
+    _playEffect('blast.wav');
     HapticFeedback.mediumImpact();
   }
   void _setupCollectibles() {
@@ -121,8 +161,9 @@ class _GameScreenState extends State<GameScreen> {
       builder: (sheetContext) => StatefulBuilder(builder: (context, refresh) => SafeArea(
         child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('AUDIO SETTINGS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-          SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block and blast sounds'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
-          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
+          SwitchListTile(title: const Text('Background music'), subtitle: const Text('Relaxing loop during gameplay'), value: musicEnabled, onChanged: (v) { _setMusic(v); refresh(() {}); }),
+          SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block, blast, collection and victory sounds'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
+          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing, Fantastic and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
         ])),
       )),
     );
@@ -148,7 +189,7 @@ class _GameScreenState extends State<GameScreen> {
       paused = false; over = false; daily = challenge; adventure = adventureMode; level = adventureLevel;
       dailyTarget = challenge ? 1200 + (DateTime.now().day % 5) * 200 : (300 + adventureLevel * 150);
       started = true; choosingLevels = false; selected = null; _newPieces(); tab = 0;
-      previewRow = null; previewCol = null; previewIndex = null;
+      previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear();
       if (adventureMode) _setupCollectibles();
       else { collectibles = List.generate(n, (_) => List.filled(n, -1)); collected.setAll(0, [0, 0, 0]); }
     });
@@ -188,6 +229,9 @@ class _GameScreenState extends State<GameScreen> {
       final rows = [for (var r=0;r<n;r++) if (board[r].every((v)=>v>=0)) r];
       final cols = [for (var c=0;c<n;c++) if (List.generate(n,(r)=>board[r][c]).every((v)=>v>=0)) c];
       cleared = rows.length + cols.length;
+      // Collect every objective caught in a completed row/column before the blast clears it.
+      for (final r in rows) { for (var c=0;c<n;c++) { final item = collectibles[r][c]; if (item >= 0) { collected[item]++; collectibles[r][c] = -1; if (item == 0) foundStars++; if (item == 1) foundPink++; if (item == 2) foundBlue++; } } }
+      for (final c in cols) { for (var r=0;r<n;r++) { final item = collectibles[r][c]; if (item >= 0) { collected[item]++; collectibles[r][c] = -1; if (item == 0) foundStars++; if (item == 1) foundPink++; if (item == 2) foundBlue++; } } }
       if (cleared > 0) {
         combo++;
         score += cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
@@ -202,6 +246,7 @@ class _GameScreenState extends State<GameScreen> {
     });
     _beep();
     final announcements = <String>[];
+    if (foundStars + foundPink + foundBlue > 0) _playEffect('collect.wav');
     if (foundStars > 0) announcements.add(foundStars == 1 ? 'Star collected!' : '$foundStars stars collected!');
     if (foundPink > 0) announcements.add(foundPink == 1 ? 'Pink gem collected!' : '$foundPink pink gems collected!');
     if (foundBlue > 0) announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!');
@@ -212,12 +257,17 @@ class _GameScreenState extends State<GameScreen> {
       else if (combo >= 2 || cleared >= 2) announcements.add('Amazing!');
       else announcements.add('Excellent!');
     }
-    if (adventure && _objectivesComplete) announcements.add('Level complete!');
+    if (adventure && _objectivesComplete) { _playEffect('victory.wav'); announcements.add('Level complete!'); }
     if (announcements.isNotEmpty) _say(announcements.join(' '));
   }
   void _finish() {
     over = true;
-    if (adventure && _objectivesComplete && level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); }
+    if (adventure && _objectivesComplete) {
+      final firstCompletion = completedLevels.add(level);
+      prefs?.setStringList('completedLevels', completedLevels.map((e) => '$e').toList());
+      if (level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); }
+      if (firstCompletion) { adventureRewards += 3; prefs?.setInt('adventureRewards', adventureRewards); }
+    }
     scores.add(score); scores.sort((a,b)=>b.compareTo(a));
     if (scores.length > 10) scores = scores.take(10).toList();
     prefs?.setStringList('scores',scores.map((e)=>'$e').toList());
@@ -236,7 +286,7 @@ class _GameScreenState extends State<GameScreen> {
     if (started) IconButton(onPressed: _exitToMenu, tooltip: 'Back to menu', icon: const Icon(Icons.arrow_back_rounded)),
     Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF8178FF),Color(0xFF554BDA)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.grid_view_rounded,color:Colors.white)),
     const SizedBox(width:10),const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK MASTER',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3)),Text('PUZZLE • RELAX • REPEAT',style:TextStyle(fontSize:9,letterSpacing:1.1))]),
-    const Spacer(),IconButton(tooltip:'Audio settings',onPressed:_showAudioSettings,icon:const Icon(Icons.tune_rounded)),IconButton(onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),IconButton(onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode:Icons.dark_mode)),
+    const Spacer(),IconButton(tooltip:'Audio settings',onPressed:_showAudioSettings,icon:const Icon(Icons.tune_rounded)),IconButton(onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode:Icons.dark_mode)),
   ]);
   Widget _objectiveHud() => Container(
     margin: const EdgeInsets.only(top: 10),
@@ -261,21 +311,33 @@ class _GameScreenState extends State<GameScreen> {
     Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:13,color:color),const SizedBox(width:4),Text(label,style:TextStyle(fontSize:9,color:muted,fontWeight:FontWeight.bold))]),
     const SizedBox(height:4),Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
   ])));
+  void _updateDragPreview(int index, Offset pointerGlobal, double side) {
+    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (render == null || index < 0 || index >= pieces.length) return;
+    final local = render.globalToLocal(pointerGlobal) - _dragAnchorOffset;
+    final cell = side / n;
+    final row = (local.dy / cell).floor(), col = (local.dx / cell).floor();
+    final shape = pieces[index];
+    final valid = _fits(shape, row, col);
+    final rows = <int>{}, cols = <int>{};
+    if (valid) {
+      final simulated = List.generate(n, (r) => List<int>.of(board[r]));
+      for (final p in shape) { simulated[row + p.y][col + p.x] = colors[index]; }
+      for (var r=0;r<n;r++) { if (simulated[r].every((v) => v >= 0)) rows.add(r); }
+      for (var c=0;c<n;c++) { if (List.generate(n, (r) => simulated[r][c]).every((v) => v >= 0)) cols.add(c); }
+    }
+    if (previewRow == (valid ? row : null) && previewCol == (valid ? col : null) && previewIndex == index && previewRows.length == rows.length && previewRows.containsAll(rows) && previewCols.length == cols.length && previewCols.containsAll(cols)) return;
+    setState(() { previewRow = valid ? row : null; previewCol = valid ? col : null; previewIndex = valid ? index : null; previewRows = rows; previewCols = cols; });
+  }
   Widget _board()=>LayoutBuilder(builder:(context,box){
     final side=box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
-    boardCellUnit = (side - 21) / 8;
+    boardCellUnit = side / 8;
     return Center(child:SizedBox(key: boardKey, width:side,height:side,child:GestureDetector(
-      onTapDown:(d){if(selected==null||paused||over)return;final cell=side/8;_place(selected!,(d.localPosition.dy/cell).floor(),(d.localPosition.dx/cell).floor());},
       child:DragTarget<int>(
-        onMove:(d) {
-          final box = boardKey.currentContext?.findRenderObject() as RenderBox?;
-          if (box == null) return;
-          final local = box.globalToLocal(d.offset);
-          setState(() { previewRow = (local.dy/(side/8)).floor(); previewCol = (local.dx/(side/8)).floor(); previewIndex = d.data; });
-        },
-        onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; }),
-        onAcceptWithDetails:(d){final cell=side/8;final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset);_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null; });},
-        builder:(context,candidates,rejected)=>GridView.builder(
+        onMove:(d) => _updateDragPreview(d.data, d.offset, side),
+        onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear(); }),
+        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset)-_dragAnchorOffset;final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
+        builder:(context,candidates,rejected)=>Stack(children:[GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
           itemCount: 64,
@@ -285,15 +347,15 @@ class _GameScreenState extends State<GameScreen> {
             final item = collectibles[row][col];
             final shape = previewIndex == null ? <math.Point<int>>[] : pieces[previewIndex!];
             final isPreview = previewRow != null && previewCol != null && previewIndex != null &&
-              shape.any((p) => previewRow! + p.y == row && previewCol! + p.x == col) &&
-              _fits(shape, previewRow!, previewCol!);
+              shape.any((p) => previewRow! + p.y == row && previewCol! + p.x == col);
+            final isClearPreview = previewRows.contains(row) || previewCols.contains(col);
             return AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
-                color: value >= 0 ? palette[value] : (isPreview ? palette[colors[previewIndex!]].withValues(alpha: .32) : (isDark ? const Color(0xFF1B1F2D) : const Color(0xFFE5E8F2))),
+                color: value >= 0 ? palette[value] : (isClearPreview ? const Color(0xFFFFC45C).withValues(alpha: .42) : (isPreview ? palette[colors[previewIndex!]].withValues(alpha: .34) : (isDark ? const Color(0xFF1B1F2D) : const Color(0xFFE5E8F2)))),
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: isDark ? const Color(0xFF303548) : const Color(0xFFD0D5E3), width: .6),
+                border: Border.all(color: isClearPreview ? const Color(0xFFFFC45C) : (isDark ? const Color(0xFF303548) : const Color(0xFFD0D5E3)), width: isClearPreview ? 1.5 : .6),
               ),
               child: item >= 0 && value < 0 ? Center(child: Icon(
                 item == 0 ? Icons.star_rounded : Icons.diamond_rounded,
@@ -302,20 +364,25 @@ class _GameScreenState extends State<GameScreen> {
             );
           },
         ),
+        if (previewRows.isNotEmpty || previewCols.isNotEmpty)
+          Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFFC45C), borderRadius: BorderRadius.circular(10)), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), child: Text('${previewRows.isNotEmpty ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.isNotEmpty ? 'COLUMN ×${previewCols.length}' : ''} CLEAR', style: const TextStyle(color: Color(0xFF34230A), fontSize: 10, fontWeight: FontWeight.w900))))),
+      ]),
       ),
     )));
   });
   Widget _tray()=>Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(18)),child:Column(children:[
-    Row(children:[Text('YOUR BLOCKS',style:TextStyle(color:muted,fontSize:10,fontWeight:FontWeight.bold,letterSpacing:1.3)),const Spacer(),Text('DRAG OR TAP A BLOCK',style:TextStyle(color:muted,fontSize:9))]),
+    Row(children:[Text('YOUR BLOCKS',style:TextStyle(color:muted,fontSize:10,fontWeight:FontWeight.bold,letterSpacing:1.3)),const Spacer(),Text('TOUCH & DRAG',style:TextStyle(color:muted,fontSize:9))]),
     const SizedBox(height:10),Row(children:List.generate(3,(i)=>Expanded(child:Center(child:pieces.length<=i||pieces[i].isEmpty?const SizedBox(height:64):Draggable<int>(
-      data:i,onDragStarted:()=>setState(()=>selected=i),onDragEnd:(_)=>setState(() { selected=null; previewRow=null; previewCol=null; previewIndex=null; }),
+      data:i,onDragStarted:()=>setState(()=>selected=i),onDragEnd:(_)=>setState(() { selected=null; previewRow=null; previewCol=null; previewIndex=null; previewRows.clear(); previewCols.clear(); }),
       dragAnchorStrategy:(draggable, context, position) {
         final box = context.findRenderObject() as RenderBox;
         final local = box.globalToLocal(position);
-        return Offset(local.dx, local.dy + 72);
+        final scale = boardCellUnit / 14;
+        _dragAnchorOffset = Offset((local.dx - 5) * scale, (local.dy - 5) * scale + 72);
+        return _dragAnchorOffset;
       },
       feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],boardCellUnit)),
-      child:GestureDetector(onTap:()=>setState(()=>selected=i),child:Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),border:Border.all(color:selected==i?palette[colors[i]]:Colors.transparent,width:1.5)),child:_piece(pieces[i],palette[colors[i]],14))),
+      child:Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),border:Border.all(color:selected==i?palette[colors[i]]:Colors.transparent,width:1.5)),child:_piece(pieces[i],palette[colors[i]],14)),
     ))))),
   ]));
   Widget _piece(List<math.Point<int>> shape,Color color,double unit){
@@ -349,6 +416,9 @@ class _GameScreenState extends State<GameScreen> {
     const SizedBox(height:20),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:(){if(over){if(adventure&&_objectivesComplete){_restart(adventureMode:true,adventureLevel:level+1);}else{_restart(challenge:daily,adventureMode:adventure,adventureLevel:level);}}else{setState(()=>paused=false);}},icon:Icon(over?Icons.replay:Icons.play_arrow),label:Text(over?(adventure&&_objectivesComplete?'NEXT LEVEL':'PLAY AGAIN'):'RESUME'))),
     if(over)TextButton(onPressed:()=>setState(()=>tab=2),child:const Text('VIEW LEADERBOARD')),
   ])))));
+
+  @override
+  void dispose() { _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -390,13 +460,13 @@ class _GameScreenState extends State<GameScreen> {
       const SizedBox(height: 18),
       Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)), child: Row(children: [
         Icon(Icons.flag_rounded, color: palette[1], size: 27), const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('YOUR JOURNEY', style: TextStyle(fontWeight: FontWeight.w900)), Text('Level $unlockedLevel unlocked', style: TextStyle(color: muted, fontSize: 12))])),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('YOUR JOURNEY', style: TextStyle(fontWeight: FontWeight.w900)), Text('Level $unlockedLevel unlocked • ${completedLevels.length} completed • $adventureRewards rewards', style: TextStyle(color: muted, fontSize: 12))])),
       ])),
       const SizedBox(height: 18),
       Expanded(child: GridView.builder(itemCount: 30, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 12, mainAxisSpacing: 12), itemBuilder: (context, index) {
         final number = index + 1;
         final locked = number > unlockedLevel;
-        final complete = number < unlockedLevel;
+        final complete = completedLevels.contains(number);
         final tint = locked ? muted : (complete ? palette[2] : palette[0]);
         return Material(color: tint.withValues(alpha: locked ? .07 : .15), borderRadius: BorderRadius.circular(17), child: InkWell(
           onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
