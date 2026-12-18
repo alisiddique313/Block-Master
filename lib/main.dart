@@ -207,6 +207,7 @@ class _GameScreenState extends State<GameScreen> {
     if (foundBlue > 0) announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!');
     if (cleared > 0) {
       _playBlast();
+      announcements.add('Boom!');
       if (combo >= 3 || cleared >= 3) announcements.add('Fantastic!');
       else if (combo >= 2 || cleared >= 2) announcements.add('Amazing!');
       else announcements.add('Excellent!');
