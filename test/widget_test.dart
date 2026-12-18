@@ -55,4 +55,24 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
+
+  testWidgets('Adventure level starts with three collectible objectives', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const BlockMasterApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ADVENTURE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('0/5'), findsNWidgets(3));
+    expect(find.text('SCORE'), findsOneWidget);
+    expect(find.byTooltip('Audio settings'), findsOneWidget);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
 }
