@@ -44,6 +44,14 @@ void main() {
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
+    expect(find.text('TOUCH & DRAG'), findsOneWidget);
+    expect(find.byType(Draggable<int>), findsNWidgets(3));
+
+    final block = find.byType(Draggable<int>).first;
+    final board = find.byType(DragTarget<int>);
+    await tester.drag(block, tester.getCenter(board) - tester.getCenter(block));
+    await tester.pumpAndSettle();
+    expect(find.text('0'), findsNothing);
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
