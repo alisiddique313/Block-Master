@@ -81,13 +81,23 @@ class _GameScreenState extends State<GameScreen> {
     unlockedLevel = prefs?.getInt('unlockedLevel') ?? 1;
     voiceEnabled = prefs?.getBool('voiceEnabled') ?? true;
     effectsEnabled = prefs?.getBool('effectsEnabled') ?? true;
-    await tts.setLanguage('en-US');
-    await tts.setSpeechRate(0.48);
+    try {
+      await tts.setLanguage('en-US');
+      await tts.setSpeechRate(0.48);
+    } catch (_) {
+      // Native text-to-speech is unavailable in widget tests or unsupported devices.
+    }
     if (mounted) setState(_newPieces);
   }
   void _beep() { if (sound && effectsEnabled) SystemSound.play(SystemSoundType.click); HapticFeedback.selectionClick(); }
   Future<void> _say(String phrase) async {
-    if (voiceEnabled) { await tts.stop(); await tts.speak(phrase); }
+    if (!voiceEnabled) return;
+    try {
+      await tts.stop();
+      await tts.speak(phrase);
+    } catch (_) {
+      // Keep gameplay working when the device has no configured TTS engine.
+    }
   }
   void _playBlast() {
     if (sound && effectsEnabled) SystemSound.play(SystemSoundType.alert);
@@ -112,7 +122,7 @@ class _GameScreenState extends State<GameScreen> {
         child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('AUDIO SETTINGS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
           SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block and blast sounds'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
-          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) tts.stop(); refresh(() {}); }),
+          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
         ])),
       )),
     );
