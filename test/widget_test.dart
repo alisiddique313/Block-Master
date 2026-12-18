@@ -51,7 +51,12 @@ void main() {
     final board = find.byType(DragTarget<int>);
     await tester.drag(block, tester.getCenter(board) - tester.getCenter(block));
     await tester.pumpAndSettle();
-    expect(find.text('0'), findsNothing);
+    // Dropping at the board center must actually fill its center cell.
+    final centerCell = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('board-cell-36')),
+    );
+    final centerDecoration = centerCell.decoration! as BoxDecoration;
+    expect(palette, contains(centerDecoration.color));
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
