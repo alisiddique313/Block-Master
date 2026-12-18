@@ -67,6 +67,8 @@ class _GameScreenState extends State<GameScreen> {
   bool musicEnabled = true;
   final AudioPlayer _musicPlayer = AudioPlayer();
   final AudioPlayer _effectsPlayer = AudioPlayer();
+  final AudioPlayer _collectPlayer = AudioPlayer();
+  final AudioPlayer _victoryPlayer = AudioPlayer();
   Set<int> previewRows = {};
   Set<int> previewCols = {};
   Offset _dragAnchorOffset = Offset.zero;
@@ -95,6 +97,10 @@ class _GameScreenState extends State<GameScreen> {
     adventureRewards = prefs?.getInt('adventureRewards') ?? 0;
     try {
       await _musicPlayer.setReleaseMode(ReleaseMode.loop);
+      await _musicPlayer.setVolume(0.18);
+      await _effectsPlayer.setVolume(0.82);
+      await _collectPlayer.setVolume(0.82);
+      await _victoryPlayer.setVolume(0.82);
       if (musicEnabled) { await _musicPlayer.play(AssetSource('audio/music.wav')); }
     } catch (_) {
       // Audio plugins may be unavailable in widget tests or on unsupported devices.
@@ -110,7 +116,8 @@ class _GameScreenState extends State<GameScreen> {
   void _beep() { if (effectsEnabled) _playEffect('block.wav'); HapticFeedback.selectionClick(); }
   Future<void> _playEffect(String file) async {
     if (!effectsEnabled) return;
-    try { await _effectsPlayer.stop(); await _effectsPlayer.play(AssetSource('audio/$file')); } catch (_) { }
+    final player = file == 'collect.wav' ? _collectPlayer : (file == 'victory.wav' ? _victoryPlayer : _effectsPlayer);
+    try { await player.stop(); await player.play(AssetSource('audio/$file')); } catch (_) { }
   }
   Future<void> _setMusic(bool enabled) async {
     musicEnabled = enabled;
@@ -239,9 +246,10 @@ class _GameScreenState extends State<GameScreen> {
     });
     _beep();
     final announcements = <String>[];
-    if (foundStars > 0) { _playEffect('collect.wav'); announcements.add(foundStars == 1 ? 'Star collected!' : '$foundStars stars collected!'); }
-    if (foundPink > 0) { _playEffect('collect.wav'); announcements.add(foundPink == 1 ? 'Pink gem collected!' : '$foundPink pink gems collected!'); }
-    if (foundBlue > 0) { _playEffect('collect.wav'); announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!'); }
+    if (foundStars + foundPink + foundBlue > 0) _playEffect('collect.wav');
+    if (foundStars > 0) announcements.add(foundStars == 1 ? 'Star collected!' : '$foundStars stars collected!');
+    if (foundPink > 0) announcements.add(foundPink == 1 ? 'Pink gem collected!' : '$foundPink pink gems collected!');
+    if (foundBlue > 0) announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!');
     if (cleared > 0) {
       _playBlast();
       announcements.add('Boom!');
@@ -410,7 +418,7 @@ class _GameScreenState extends State<GameScreen> {
   ])))));
 
   @override
-  void dispose() { _musicPlayer.dispose(); _effectsPlayer.dispose(); tts.stop(); super.dispose(); }
+  void dispose() { _musicPlayer.dispose(); _effectsPlayer.dispose(); _collectPlayer.dispose(); _victoryPlayer.dispose(); tts.stop(); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
