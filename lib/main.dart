@@ -93,8 +93,12 @@ class _GameScreenState extends State<GameScreen> {
     musicEnabled = prefs?.getBool('musicEnabled') ?? true;
     completedLevels = (prefs?.getStringList('completedLevels') ?? []).map(int.parse).toSet();
     adventureRewards = prefs?.getInt('adventureRewards') ?? 0;
-    await _musicPlayer.setReleaseMode(ReleaseMode.loop);
-    if (musicEnabled) { _musicPlayer.play(AssetSource('audio/music.wav')); }
+    try {
+      await _musicPlayer.setReleaseMode(ReleaseMode.loop);
+      if (musicEnabled) { await _musicPlayer.play(AssetSource('audio/music.wav')); }
+    } catch (_) {
+      // Audio plugins may be unavailable in widget tests or on unsupported devices.
+    }
     try {
       await tts.setLanguage('en-US');
       await tts.setSpeechRate(0.48);
@@ -111,8 +115,12 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _setMusic(bool enabled) async {
     musicEnabled = enabled;
     await prefs?.setBool('musicEnabled', enabled);
-    if (enabled) { try { await _musicPlayer.resume(); } catch (_) { await _musicPlayer.play(AssetSource('audio/music.wav')); } }
-    else { await _musicPlayer.pause(); }
+    try {
+      if (enabled) { await _musicPlayer.resume(); }
+      else { await _musicPlayer.pause(); }
+    } catch (_) {
+      if (enabled) { try { await _musicPlayer.play(AssetSource('audio/music.wav')); } catch (_) { } }
+    }
     if (mounted) setState(() {});
   }
   Future<void> _say(String phrase) async {
@@ -361,7 +369,7 @@ class _GameScreenState extends State<GameScreen> {
         final box = context.findRenderObject() as RenderBox;
         final local = box.globalToLocal(position);
         final scale = boardCellUnit / 14;
-        _dragAnchorOffset = Offset(local.dx * scale, local.dy * scale + 72);
+        _dragAnchorOffset = Offset((local.dx - 5) * scale, (local.dy - 5) * scale + 72);
         return _dragAnchorOffset;
       },
       feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],boardCellUnit)),
