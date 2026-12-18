@@ -329,7 +329,7 @@ class _GameScreenState extends State<GameScreen> {
         onMove:(d) => _updateDragPreview(d.data, d.offset, side),
         onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear(); }),
         onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset)-_dragAnchorOffset;final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
-        builder:(context,candidates,rejected)=>GridView.builder(
+        builder:(context,candidates,rejected)=>Stack(children:[GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
           itemCount: 64,
@@ -358,6 +358,7 @@ class _GameScreenState extends State<GameScreen> {
         ),
         if (previewRows.isNotEmpty || previewCols.isNotEmpty)
           Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFFC45C), borderRadius: BorderRadius.circular(10)), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), child: Text('${previewRows.length > 0 ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.length > 0 ? 'COLUMN ×${previewCols.length}' : ''} CLEAR', style: const TextStyle(color: Color(0xFF34230A), fontSize: 10, fontWeight: FontWeight.w900))))),
+      ]),
       ),
     )));
   });
