@@ -191,19 +191,22 @@ class _GameScreenState extends State<GameScreen> {
       if ((adventure && _objectivesComplete) || (daily && score >= dailyTarget) || !_hasMove()) _finish();
     });
     _beep();
-    if (foundStars > 0) _say('Star collected!');
-    if (foundPink > 0) _say('Pink gem collected!');
-    if (foundBlue > 0) _say('Blue diamond collected!');
+    final announcements = <String>[];
+    if (foundStars > 0) announcements.add(foundStars == 1 ? 'Star collected!' : '$foundStars stars collected!');
+    if (foundPink > 0) announcements.add(foundPink == 1 ? 'Pink gem collected!' : '$foundPink pink gems collected!');
+    if (foundBlue > 0) announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!');
     if (cleared > 0) {
       _playBlast();
-      if (combo >= 3 || cleared >= 3) _say('Fantastic!');
-      else if (combo >= 2 || cleared >= 2) _say('Amazing!');
-      else _say('Excellent!');
+      if (combo >= 3 || cleared >= 3) announcements.add('Fantastic!');
+      else if (combo >= 2 || cleared >= 2) announcements.add('Amazing!');
+      else announcements.add('Excellent!');
     }
+    if (adventure && _objectivesComplete) announcements.add('Level complete!');
+    if (announcements.isNotEmpty) _say(announcements.join(' '));
   }
   void _finish() {
     over = true;
-    if (adventure && _objectivesComplete && level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); _say('Level complete!'); }
+    if (adventure && _objectivesComplete && level >= unlockedLevel) { unlockedLevel = level + 1; prefs?.setInt('unlockedLevel', unlockedLevel); }
     scores.add(score); scores.sort((a,b)=>b.compareTo(a));
     if (scores.length > 10) scores = scores.take(10).toList();
     prefs?.setStringList('scores',scores.map((e)=>'$e').toList());
