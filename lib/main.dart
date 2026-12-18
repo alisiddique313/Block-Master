@@ -314,7 +314,9 @@ class _GameScreenState extends State<GameScreen> {
   void _updateDragPreview(int index, Offset pointerGlobal, double side) {
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
     if (render == null || index < 0 || index >= pieces.length) return;
-    final local = render.globalToLocal(pointerGlobal) - _dragAnchorOffset;
+    // DragTargetDetails.offset is the pointer position minus the drag anchor.
+    // Add the anchor back to recover the real finger position in global space.
+    final local = render.globalToLocal(pointerGlobal + _dragAnchorOffset);
     final cell = side / n;
     final row = (local.dy / cell).floor(), col = (local.dx / cell).floor();
     final shape = pieces[index];
@@ -336,7 +338,7 @@ class _GameScreenState extends State<GameScreen> {
       child:DragTarget<int>(
         onMove:(d) => _updateDragPreview(d.data, d.offset, side),
         onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear(); }),
-        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset)-_dragAnchorOffset;final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
+        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset + _dragAnchorOffset);final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
         builder:(context,candidates,rejected)=>Stack(children:[GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
@@ -350,6 +352,7 @@ class _GameScreenState extends State<GameScreen> {
               shape.any((p) => previewRow! + p.y == row && previewCol! + p.x == col);
             final isClearPreview = previewRows.contains(row) || previewCols.contains(col);
             return AnimatedContainer(
+              key: ValueKey('board-cell-${row * n + col}'),
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
