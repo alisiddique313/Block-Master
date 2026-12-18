@@ -70,6 +70,11 @@ void main() {
     expect(find.text('0/5'), findsNWidgets(3));
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
+    await tester.tap(find.byTooltip('Audio settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Background music'), findsOneWidget);
+    expect(find.text('Sound effects'), findsOneWidget);
+    expect(find.text('Voice announcements'), findsOneWidget);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
