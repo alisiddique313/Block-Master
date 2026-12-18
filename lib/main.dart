@@ -418,7 +418,7 @@ class _GameScreenState extends State<GameScreen> {
   ])))));
 
   @override
-  void dispose() { _musicPlayer.dispose(); _effectsPlayer.dispose(); _collectPlayer.dispose(); _victoryPlayer.dispose(); tts.stop(); super.dispose(); }
+  void dispose() { _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
