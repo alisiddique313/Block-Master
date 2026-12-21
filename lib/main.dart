@@ -602,6 +602,7 @@ class _GameScreenState extends State<GameScreen> {
                         onPanUpdate: (details) => _movePieceDrag(i, details),
                         onPanEnd: (_) => _finishPieceDrag(i),
                         onPanCancel: _clearPieceDrag,
+                        onTap: () => setState(() => selected = i),
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
@@ -625,8 +626,8 @@ class _GameScreenState extends State<GameScreen> {
   );
 
   Widget _piece(List<math.Point<int>> shape, Color color, double pitch) {
-    final width = (shape.map((p) => p.x).reduce(math.max) + 1) * pitch;
-    final height = (shape.map((p) => p.y).reduce(math.max) + 1) * pitch;
+    final width = (shape.map((p) => p.x).reduce((a, b) => a > b ? a : b) + 1) * pitch;
+    final height = (shape.map((p) => p.y).reduce((a, b) => a > b ? a : b) + 1) * pitch;
     return SizedBox(
       width: width,
       height: height,
