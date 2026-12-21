@@ -3,11 +3,11 @@
 An offline-first Flutter block puzzle for Android and iOS.
 
 ## Features
-- 8×8 block puzzle with drag-and-drop and tap-to-place controls.
-- Score, personal best, line clears and combo bonuses.
-- Daily score challenge.
+- Classic 8×8 block puzzle with a wider 1–5 cell piece set, direct touch dragging, and tap-to-place controls.
+- Score, personal best, line clears, clear flashes, and combo bonuses.
+- Daily score challenge and Adventure objectives.
 - Local top-10 leaderboard stored on device.
-- Pause, resume and restart.
+- Pause, resume, restart, and offline local progress.
 - Dark/light themes, haptic feedback and toggleable click feedback.
 - GitHub Actions CI for formatting, analysis, tests, Android APK and unsigned iOS build.
 - GitHub Release workflow publishes an Android APK after app changes reach main.
