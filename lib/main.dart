@@ -563,7 +563,7 @@ class _GameScreenState extends State<GameScreen> {
                         behavior: HitTestBehavior.opaque,
                         onPanStart: (details) => _startPieceDrag(i, details),
                         onPanUpdate: (details) => _movePieceDrag(i, details),
-                        onPanEnd: (details) => _finishPieceDrag(i, details),
+                        onPanEnd: (_) => _finishPieceDrag(i),
                         onPanCancel: _clearPieceDrag,
                         child: Container(
                           padding: const EdgeInsets.all(5),
