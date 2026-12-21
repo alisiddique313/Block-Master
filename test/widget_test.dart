@@ -45,9 +45,9 @@ void main() {
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
     expect(find.text('TOUCH & DRAG'), findsOneWidget);
-    expect(find.byType(Draggable<int>), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('tray-piece-0')), findsOneWidget);
 
-    final block = find.byType(Draggable<int>).first;
+    final block = find.byKey(const ValueKey('tray-piece-0'));
     final firstBlockCell = find.descendant(
       of: block,
       matching: find.byWidgetPredicate((widget) {
