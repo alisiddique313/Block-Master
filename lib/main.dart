@@ -399,8 +399,8 @@ class _GameScreenState extends State<GameScreen> {
     const trayPitch = 14.0;
     final scale = boardPitch / trayPitch;
     _dragGrabOffset = Offset(
-      trayLocal.dx.clamp(0.0, double.infinity) * scale,
-      trayLocal.dy.clamp(0.0, double.infinity) * scale,
+      trayLocal.dx.clamp(0.0, double.infinity).toDouble() * scale,
+      trayLocal.dy.clamp(0.0, double.infinity).toDouble() * scale,
     );
     _dragPointerGlobal = details.globalPosition;
     _activeDragIndex = index;
