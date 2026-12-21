@@ -48,15 +48,27 @@ void main() {
     expect(find.byType(Draggable<int>), findsNWidgets(3));
 
     final block = find.byType(Draggable<int>).first;
-    final board = find.byType(DragTarget<int>);
-    await tester.drag(block, tester.getCenter(board) - tester.getCenter(block));
+    final firstBlockCell = find.descendant(
+      of: block,
+      matching: find.byWidgetPredicate((widget) {
+        if (widget is! Container || widget.decoration is! BoxDecoration) {
+          return false;
+        }
+        return palette.contains((widget.decoration! as BoxDecoration).color);
+      }),
+    ).first;
+    final targetCell = find.byKey(const ValueKey('board-cell-36'));
+    final drag = await tester.startGesture(tester.getCenter(firstBlockCell));
+    await drag.moveTo(tester.getCenter(targetCell));
+    await tester.pump();
+    await drag.up();
     await tester.pumpAndSettle();
-    // Dropping at the board center must actually fill its center cell.
-    final centerCell = tester.widget<AnimatedContainer>(
-      find.byKey(const ValueKey('board-cell-36')),
-    );
-    final centerDecoration = centerCell.decoration! as BoxDecoration;
-    expect(palette, contains(centerDecoration.color));
+
+    // The exact block cell grabbed in the tray must land in the board cell
+    // under the finger. The lifted feedback must not shift the real placement.
+    final placedCell = tester.widget<AnimatedContainer>(targetCell);
+    final placedDecoration = placedCell.decoration! as BoxDecoration;
+    expect(palette, contains(placedDecoration.color));
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
