@@ -54,7 +54,9 @@ void main() {
         if (widget is! Container || widget.decoration is! BoxDecoration) {
           return false;
         }
-        return palette.contains((widget.decoration! as BoxDecoration).color);
+        final decoration = widget.decoration! as BoxDecoration;
+        return decoration.gradient != null ||
+            palette.contains(decoration.color);
       }),
     ).first;
     final targetCell = find.byKey(const ValueKey('board-cell-36'));
@@ -85,6 +87,39 @@ void main() {
     await tester.tap(find.text('RESUME'));
     await tester.pumpAndSettle();
     expect(find.text('GAME PAUSED'), findsNothing);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
+
+  testWidgets('Classic mode supports tap-select and tap-to-place', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const BlockMasterApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CLASSIC'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('tray-piece-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('board-cell-0')));
+    await tester.pumpAndSettle();
+
+    final occupiedCells = List.generate(64, (index) {
+      final cell = tester.widget<AnimatedContainer>(
+        find.byKey(ValueKey('board-cell-$index')),
+      );
+      final decoration = cell.decoration! as BoxDecoration;
+      return decoration.color != null &&
+          palette.contains(decoration.color);
+    }).where((occupied) => occupied).length;
+    expect(
+      occupiedCells,
+      greaterThan(0),
+      reason: 'Tapping a tray piece and an empty board cell should place it.',
+    );
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

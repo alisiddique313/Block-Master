@@ -38,18 +38,30 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   static const n = 8;
   final random = math.Random();
+  // A broader block bag: familiar 1–5 cell pieces, including the common
+  // straight, square, T, L, and zig-zag forms used by classic block puzzles.
   final shapes = <List<math.Point<int>>>[
-    [const math.Point(0,0)], [const math.Point(0,0),const math.Point(1,0)], [const math.Point(0,0),const math.Point(0,1)],
-    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0)], [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2)],
+    [const math.Point(0,0)],
+    [const math.Point(0,0),const math.Point(1,0)],
+    [const math.Point(0,0),const math.Point(0,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(0,1)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(1,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(3,0)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2),const math.Point(0,3)],
     [const math.Point(0,0),const math.Point(1,0),const math.Point(0,1),const math.Point(1,1)],
     [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(1,1)],
     [const math.Point(1,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
     [const math.Point(0,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
     [const math.Point(0,0),const math.Point(1,0),const math.Point(1,1),const math.Point(2,1)],
-    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(3,0)],
-    [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2),const math.Point(0,3)],
-    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1)],
+    [const math.Point(1,0),const math.Point(2,0),const math.Point(0,1),const math.Point(1,1)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(0,1),const math.Point(1,1)],
     [const math.Point(0,0),const math.Point(1,0),const math.Point(2,0),const math.Point(1,1),const math.Point(1,2)],
+    [const math.Point(0,0),const math.Point(0,1),const math.Point(0,2),const math.Point(1,2),const math.Point(2,2)],
+    [const math.Point(2,0),const math.Point(0,1),const math.Point(1,1),const math.Point(2,1),const math.Point(0,2)],
+    [const math.Point(0,0),const math.Point(1,0),const math.Point(1,1),const math.Point(1,2),const math.Point(2,2)],
+    [const math.Point(1,0),const math.Point(0,1),const math.Point(1,1),const math.Point(1,2),const math.Point(2,2)],
   ];
   List<List<int>> board = List.generate(n, (_) => List.filled(n, -1));
   List<List<math.Point<int>>> pieces = [];
@@ -71,6 +83,7 @@ class _GameScreenState extends State<GameScreen> {
   final AudioPlayer _victoryPlayer = AudioPlayer();
   Set<int> previewRows = {};
   Set<int> previewCols = {};
+  Set<int> _clearingCells = {};
   int? _activeDragIndex;
   Offset _dragGrabOffset = Offset.zero;
   Offset _dragPointerGlobal = Offset.zero;
@@ -216,6 +229,7 @@ class _GameScreenState extends State<GameScreen> {
     final shape = pieces[index];
     if (!_fits(shape,row,col)) return;
     var foundStars = 0, foundPink = 0, foundBlue = 0, cleared = 0;
+    final clearIndices = <int>{};
     setState(() {
       for (final p in shape) {
         board[row+p.y][col+p.x] = colors[index];
@@ -238,15 +252,21 @@ class _GameScreenState extends State<GameScreen> {
       if (cleared > 0) {
         combo++;
         score += cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
-        for (final r in rows) { for (var c=0;c<n;c++) { board[r][c] = -1; } }
-        for (final c in cols) { for (var r=0;r<n;r++) { board[r][c] = -1; } }
-      } else { combo = 0; }
+        for (final r in rows) { for (var c=0;c<n;c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
+        for (final c in cols) { for (var r=0;r<n;r++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
+        _clearingCells = clearIndices;
+      } else { combo = 0; _clearingCells.clear(); }
       pieces[index] = [];
       selected = null;
       if (pieces.every((p)=>p.isEmpty)) _newPieces();
       if (score > best) { best = score; prefs?.setInt('best',best); }
       if ((adventure && _objectivesComplete) || (daily && score >= dailyTarget) || !_hasMove()) _finish();
     });
+    if (clearIndices.isNotEmpty) {
+      Future<void>.delayed(const Duration(milliseconds: 260), () {
+        if (mounted) setState(() => _clearingCells.clear());
+      });
+    }
     _beep();
     final announcements = <String>[];
     if (foundStars + foundPink + foundBlue > 0) _playEffect('collect.wav');
@@ -316,6 +336,7 @@ class _GameScreenState extends State<GameScreen> {
   ])));
   static const double _dragLift = 72;
   static const double _boardSpacing = 3;
+  static const double _trayInset = 6.5;
 
   void _updateDragPreviewFromPointer(int index, Offset pointerGlobal, double side) {
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
@@ -367,11 +388,12 @@ class _GameScreenState extends State<GameScreen> {
     if (paused || over || index < 0 || index >= pieces.length || pieces[index].isEmpty) {
       return;
     }
-    final scale = boardCellUnit / 14;
-    // The tray piece is rendered inside 5 logical pixels of padding.
+    // Convert tray coordinates to board pitch (cell width + grid gap).
+    // The gesture starts outside the piece's 5px padding and 1.5px border.
+    final scale = (boardCellUnit + _boardSpacing) / 14;
     _dragGrabOffset = Offset(
-      (details.localPosition.dx > 5 ? details.localPosition.dx - 5 : 0.0) * scale,
-      (details.localPosition.dy > 5 ? details.localPosition.dy - 5 : 0.0) * scale,
+      (details.localPosition.dx > _trayInset ? details.localPosition.dx - _trayInset : 0.0) * scale,
+      (details.localPosition.dy > _trayInset ? details.localPosition.dy - _trayInset : 0.0) * scale,
     );
     _dragPointerGlobal = details.globalPosition;
     _activeDragIndex = index;
@@ -384,7 +406,7 @@ class _GameScreenState extends State<GameScreen> {
         child: IgnorePointer(
           child: Material(
             color: Colors.transparent,
-            child: _piece(pieces[index], palette[colors[index]], boardCellUnit),
+            child: _piece(pieces[index], palette[colors[index]], boardCellUnit + _boardSpacing),
           ),
         ),
       ),
@@ -405,6 +427,15 @@ class _GameScreenState extends State<GameScreen> {
     if (render != null) {
       _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
     }
+  }
+
+  void _placeSelectedAt(Offset localPosition) {
+    final index = selected;
+    if (index == null || paused || over) return;
+    final stride = boardCellUnit + _boardSpacing;
+    final row = (localPosition.dy / stride).floor();
+    final col = (localPosition.dx / stride).floor();
+    _place(index, row, col);
   }
 
   void _finishPieceDrag(int index) {
@@ -442,7 +473,10 @@ class _GameScreenState extends State<GameScreen> {
         key: boardKey,
         width: side,
         height: side,
-        child: Stack(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) => _placeSelectedAt(details.localPosition),
+          child: Stack(
           children: [
             GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
@@ -466,21 +500,27 @@ class _GameScreenState extends State<GameScreen> {
                         previewRow! + p.y == row && previewCol! + p.x == col);
                 final isClearPreview =
                     previewRows.contains(row) || previewCols.contains(col);
+                final Color cellColor;
+                if (_clearingCells.contains(index)) {
+                  cellColor = const Color(0xFFFFC45C);
+                } else if (value >= 0) {
+                  cellColor = palette[value];
+                } else if (isClearPreview) {
+                  cellColor = const Color(0xFFFFC45C).withValues(alpha: .42);
+                } else if (isPreview) {
+                  cellColor = palette[colors[previewIndex!]]
+                      .withValues(alpha: .34);
+                } else {
+                  cellColor = isDark
+                      ? const Color(0xFF1B1F2D)
+                      : const Color(0xFFE5E8F2);
+                }
                 return AnimatedContainer(
                   key: ValueKey('board-cell-${row * n + col}'),
                   duration: const Duration(milliseconds: 100),
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
-                    color: value >= 0
-                        ? palette[value]
-                        : (isClearPreview
-                            ? const Color(0xFFFFC45C).withValues(alpha: .42)
-                            : (isPreview
-                                ? palette[colors[previewIndex!]]
-                                    .withValues(alpha: .34)
-                                : (isDark
-                                    ? const Color(0xFF1B1F2D)
-                                    : const Color(0xFFE5E8F2)))),
+                    color: cellColor,
                     borderRadius: BorderRadius.circular(7),
                     border: Border.all(
                       color: isClearPreview
@@ -533,6 +573,7 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ),
           ],
+          ),
         ),
       ),
     );
@@ -558,14 +599,33 @@ class _GameScreenState extends State<GameScreen> {
               child: Center(
                 child: pieces.length <= i || pieces[i].isEmpty
                     ? const SizedBox(height: 64)
-                    : GestureDetector(
-                        key: ValueKey('tray-piece-$i'),
+                    : Listener(
                         behavior: HitTestBehavior.opaque,
-                        onPanStart: (details) => _startPieceDrag(i, details),
-                        onPanUpdate: (details) => _movePieceDrag(i, details),
-                        onPanEnd: (_) => _finishPieceDrag(i),
-                        onPanCancel: _clearPieceDrag,
-                        child: Container(
+                        onPointerDown: (event) => _startPieceDrag(
+                          i,
+                          DragStartDetails(
+                            globalPosition: event.position,
+                            localPosition: event.localPosition,
+                          ),
+                        ),
+                        onPointerMove: (event) {
+                          if (_activeDragIndex == i) {
+                            _movePieceDrag(
+                              i,
+                              DragUpdateDetails(
+                                globalPosition: event.position,
+                                delta: event.delta,
+                              ),
+                            );
+                          }
+                        },
+                        onPointerUp: (_) => _finishPieceDrag(i),
+                        onPointerCancel: (_) => _clearPieceDrag(),
+                        child: GestureDetector(
+                          key: ValueKey('tray-piece-$i'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => selected = i),
+                          child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(10),
@@ -576,7 +636,8 @@ class _GameScreenState extends State<GameScreen> {
                               width: 1.5,
                             ),
                           ),
-                          child: _piece(pieces[i], palette[colors[i]], 14),
+                            child: _piece(pieces[i], palette[colors[i]], 14),
+                          ),
                         ),
                       ),
               ),
@@ -587,9 +648,33 @@ class _GameScreenState extends State<GameScreen> {
     ),
   );
 
-  Widget _piece(List<math.Point<int>> shape,Color color,double unit){
-    final w=(shape.map((p)=>p.x).reduce((a, b) => a > b ? a : b)+1)*unit,h=(shape.map((p)=>p.y).reduce((a, b) => a > b ? a : b)+1)*unit;
-    return SizedBox(width:w,height:h,child:Stack(children:shape.map((p)=>Positioned(left:p.x*unit,top:p.y*unit,child:Container(width:unit-2,height:unit-2,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))))).toList()));
+  Widget _piece(List<math.Point<int>> shape, Color color, double pitch) {
+    final width = (shape.map((p) => p.x).reduce((a, b) => a > b ? a : b) + 1) * pitch;
+    final height = (shape.map((p) => p.y).reduce((a, b) => a > b ? a : b) + 1) * pitch;
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        children: shape.map((p) => Positioned(
+          left: p.x * pitch,
+          top: p.y * pitch,
+          child: Container(
+            width: pitch - _boardSpacing,
+            height: pitch - _boardSpacing,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color.lerp(color, Colors.white, .20)!, color, Color.lerp(color, Colors.black, .16)!],
+              ),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: Colors.white.withValues(alpha: .20), width: 1),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: .22), blurRadius: 5, offset: const Offset(0, 2))],
+            ),
+          ),
+        )).toList(),
+      ),
+    );
   }
   Widget _actions()=>Row(children:[
     Expanded(child:OutlinedButton.icon(onPressed:()=>_restart(),icon:const Icon(Icons.refresh),label:const Text('RESTART'))),
