@@ -500,23 +500,27 @@ class _GameScreenState extends State<GameScreen> {
                         previewRow! + p.y == row && previewCol! + p.x == col);
                 final isClearPreview =
                     previewRows.contains(row) || previewCols.contains(col);
+                final Color cellColor;
+                if (_clearingCells.contains(index)) {
+                  cellColor = const Color(0xFFFFC45C);
+                } else if (value >= 0) {
+                  cellColor = palette[value];
+                } else if (isClearPreview) {
+                  cellColor = const Color(0xFFFFC45C).withValues(alpha: .42);
+                } else if (isPreview) {
+                  cellColor = palette[colors[previewIndex!]]
+                      .withValues(alpha: .34);
+                } else {
+                  cellColor = isDark
+                      ? const Color(0xFF1B1F2D)
+                      : const Color(0xFFE5E8F2);
+                }
                 return AnimatedContainer(
                   key: ValueKey('board-cell-${row * n + col}'),
                   duration: const Duration(milliseconds: 100),
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
-                    color: _clearingCells.contains(index)
-                        ? const Color(0xFFFFC45C)
-                        : (value >= 0
-                        ? palette[value]
-                        : (isClearPreview
-                            ? const Color(0xFFFFC45C).withValues(alpha: .42)
-                            : (isPreview
-                                ? palette[colors[previewIndex!]]
-                                    .withValues(alpha: .34)
-                                : (isDark
-                                    ? const Color(0xFF1B1F2D)
-                                    : const Color(0xFFE5E8F2)))),
+                    color: cellColor,
                     borderRadius: BorderRadius.circular(7),
                     border: Border.all(
                       color: isClearPreview
