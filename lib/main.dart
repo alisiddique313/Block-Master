@@ -370,8 +370,8 @@ class _GameScreenState extends State<GameScreen> {
     final scale = boardCellUnit / 14;
     // The tray piece is rendered inside 5 logical pixels of padding.
     _dragGrabOffset = Offset(
-      math.max(0, details.localPosition.dx - 5) * scale,
-      math.max(0, details.localPosition.dy - 5) * scale,
+      (details.localPosition.dx > 5 ? details.localPosition.dx - 5 : 0.0) * scale,
+      (details.localPosition.dy > 5 ? details.localPosition.dy - 5 : 0.0) * scale,
     );
     _dragPointerGlobal = details.globalPosition;
     _activeDragIndex = index;
@@ -409,10 +409,9 @@ class _GameScreenState extends State<GameScreen> {
 
   void _finishPieceDrag(int index, DragEndDetails details) {
     if (_activeDragIndex != index) return;
-    _dragPointerGlobal = details.globalPosition;
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
     if (render != null) {
-      _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
+      _updateDragPreviewFromPointer(index, _dragPointerGlobal, render.size.width);
     }
     final row = previewRow;
     final col = previewCol;
@@ -565,6 +564,7 @@ class _GameScreenState extends State<GameScreen> {
                         onPanStart: (details) => _startPieceDrag(i, details),
                         onPanUpdate: (details) => _movePieceDrag(i, details),
                         onPanEnd: (details) => _finishPieceDrag(i, details),
+                        onPanCancel: _clearPieceDrag,
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
@@ -620,7 +620,7 @@ class _GameScreenState extends State<GameScreen> {
   ])))));
 
   @override
-  void dispose() { _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
+  void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
