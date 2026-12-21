@@ -71,7 +71,10 @@ class _GameScreenState extends State<GameScreen> {
   final AudioPlayer _victoryPlayer = AudioPlayer();
   Set<int> previewRows = {};
   Set<int> previewCols = {};
-  Offset _dragAnchorOffset = Offset.zero;
+  int? _activeDragIndex;
+  Offset _dragGrabOffset = Offset.zero;
+  Offset _dragPointerGlobal = Offset.zero;
+  OverlayEntry? _dragOverlay;
   Set<int> completedLevels = {};
   int adventureRewards = 0;
   List<List<int>> collectibles = List.generate(n, (_) => List.filled(n, -1));
@@ -312,86 +315,278 @@ class _GameScreenState extends State<GameScreen> {
     const SizedBox(height:4),Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
   ])));
   static const double _dragLift = 72;
+  static const double _boardSpacing = 3;
 
-  void _updateDragPreview(int index, Offset dragOffsetGlobal, double side) {
+  void _updateDragPreviewFromPointer(int index, Offset pointerGlobal, double side) {
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
     if (render == null || index < 0 || index >= pieces.length) return;
-    // DragTargetDetails.offset is the pointer position minus the feedback anchor.
-    // The anchor includes the 72px visual lift. Add only that lift back so the
-    // grabbed block cell stays under the finger instead of treating the finger
-    // itself as the block's top-left corner.
-    final local = render.globalToLocal(dragOffsetGlobal + const Offset(0, _dragLift));
-    final cell = side / n;
-    final row = (local.dy / cell).floor(), col = (local.dx / cell).floor();
+    // The pointer is converted to the top-left of the piece using the exact
+    // cell that was grabbed in the tray, not the top-left of the whole piece.
+    final local = render.globalToLocal(pointerGlobal - _dragGrabOffset);
+    final cell = (side - (n - 1) * _boardSpacing) / n;
+    final stride = cell + _boardSpacing;
+    final row = (local.dy / stride).floor();
+    final col = (local.dx / stride).floor();
     final shape = pieces[index];
     final valid = _fits(shape, row, col);
     final rows = <int>{}, cols = <int>{};
     if (valid) {
       final simulated = List.generate(n, (r) => List<int>.of(board[r]));
-      for (final p in shape) { simulated[row + p.y][col + p.x] = colors[index]; }
-      for (var r=0;r<n;r++) { if (simulated[r].every((v) => v >= 0)) rows.add(r); }
-      for (var c=0;c<n;c++) { if (List.generate(n, (r) => simulated[r][c]).every((v) => v >= 0)) cols.add(c); }
+      for (final p in shape) {
+        simulated[row + p.y][col + p.x] = colors[index];
+      }
+      for (var r = 0; r < n; r++) {
+        if (simulated[r].every((v) => v >= 0)) rows.add(r);
+      }
+      for (var c = 0; c < n; c++) {
+        if (List.generate(n, (r) => simulated[r][c]).every((v) => v >= 0)) {
+          cols.add(c);
+        }
+      }
     }
-    if (previewRow == (valid ? row : null) && previewCol == (valid ? col : null) && previewIndex == index && previewRows.length == rows.length && previewRows.containsAll(rows) && previewCols.length == cols.length && previewCols.containsAll(cols)) return;
-    setState(() { previewRow = valid ? row : null; previewCol = valid ? col : null; previewIndex = valid ? index : null; previewRows = rows; previewCols = cols; });
+    if (previewRow == (valid ? row : null) &&
+        previewCol == (valid ? col : null) &&
+        previewIndex == (valid ? index : null) &&
+        previewRows.length == rows.length &&
+        previewRows.containsAll(rows) &&
+        previewCols.length == cols.length &&
+        previewCols.containsAll(cols)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      previewRow = valid ? row : null;
+      previewCol = valid ? col : null;
+      previewIndex = valid ? index : null;
+      previewRows = rows;
+      previewCols = cols;
+    });
   }
-  Widget _board()=>LayoutBuilder(builder:(context,box){
-    final side=box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
-    boardCellUnit = side / 8;
-    return Center(child:SizedBox(key: boardKey, width:side,height:side,child:GestureDetector(
-      child:DragTarget<int>(
-        onMove:(d) => _updateDragPreview(d.data, d.offset, side),
-        onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear(); }),
-        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset + const Offset(0, _dragLift));final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
-        builder:(context,candidates,rejected)=>Stack(children:[GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
-          itemCount: 64,
-          itemBuilder: (context, index) {
-            final row = index ~/ 8, col = index % 8;
-            final value = board[row][col];
-            final item = collectibles[row][col];
-            final shape = previewIndex == null ? <math.Point<int>>[] : pieces[previewIndex!];
-            final isPreview = previewRow != null && previewCol != null && previewIndex != null &&
-              shape.any((p) => previewRow! + p.y == row && previewCol! + p.x == col);
-            final isClearPreview = previewRows.contains(row) || previewCols.contains(col);
-            return AnimatedContainer(
-              key: ValueKey('board-cell-${row * n + col}'),
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                color: value >= 0 ? palette[value] : (isClearPreview ? const Color(0xFFFFC45C).withValues(alpha: .42) : (isPreview ? palette[colors[previewIndex!]].withValues(alpha: .34) : (isDark ? const Color(0xFF1B1F2D) : const Color(0xFFE5E8F2)))),
-                borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: isClearPreview ? const Color(0xFFFFC45C) : (isDark ? const Color(0xFF303548) : const Color(0xFFD0D5E3)), width: isClearPreview ? 1.5 : .6),
-              ),
-              child: item >= 0 && value < 0 ? Center(child: Icon(
-                item == 0 ? Icons.star_rounded : Icons.diamond_rounded,
-                size: 17, color: item == 0 ? const Color(0xFFFFC83D) : (item == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5)),
-              )) : null,
-            );
-          },
+
+  void _startPieceDrag(int index, DragStartDetails details) {
+    if (paused || over || index < 0 || index >= pieces.length || pieces[index].isEmpty) {
+      return;
+    }
+    final scale = boardCellUnit / 14;
+    // The tray piece is rendered inside 5 logical pixels of padding.
+    _dragGrabOffset = Offset(
+      (details.localPosition.dx > 5 ? details.localPosition.dx - 5 : 0.0) * scale,
+      (details.localPosition.dy > 5 ? details.localPosition.dy - 5 : 0.0) * scale,
+    );
+    _dragPointerGlobal = details.globalPosition;
+    _activeDragIndex = index;
+    setState(() => selected = index);
+    _dragOverlay?.remove();
+    _dragOverlay = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        left: _dragPointerGlobal.dx - _dragGrabOffset.dx,
+        top: _dragPointerGlobal.dy - _dragGrabOffset.dy - _dragLift,
+        child: IgnorePointer(
+          child: Material(
+            color: Colors.transparent,
+            child: _piece(pieces[index], palette[colors[index]], boardCellUnit),
+          ),
         ),
-        if (previewRows.isNotEmpty || previewCols.isNotEmpty)
-          Positioned(top: 8, left: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFFC45C), borderRadius: BorderRadius.circular(10)), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), child: Text('${previewRows.isNotEmpty ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.isNotEmpty ? 'COLUMN ×${previewCols.length}' : ''} CLEAR', style: const TextStyle(color: Color(0xFF34230A), fontSize: 10, fontWeight: FontWeight.w900))))),
-      ]),
       ),
-    )));
+    );
+    Overlay.of(context, rootOverlay: true).insert(_dragOverlay!);
+    final boardContext = boardKey.currentContext;
+    final render = boardContext?.findRenderObject() as RenderBox?;
+    if (render != null) {
+      _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
+    }
+  }
+
+  void _movePieceDrag(int index, DragUpdateDetails details) {
+    if (_activeDragIndex != index) return;
+    _dragPointerGlobal = details.globalPosition;
+    _dragOverlay?.markNeedsBuild();
+    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (render != null) {
+      _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
+    }
+  }
+
+  void _finishPieceDrag(int index) {
+    if (_activeDragIndex != index) return;
+    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (render != null) {
+      _updateDragPreviewFromPointer(index, _dragPointerGlobal, render.size.width);
+    }
+    final row = previewRow;
+    final col = previewCol;
+    _clearPieceDrag();
+    if (row != null && col != null) _place(index, row, col);
+  }
+
+  void _clearPieceDrag() {
+    _dragOverlay?.remove();
+    _dragOverlay = null;
+    _activeDragIndex = null;
+    if (!mounted) return;
+    setState(() {
+      selected = null;
+      previewRow = null;
+      previewCol = null;
+      previewIndex = null;
+      previewRows.clear();
+      previewCols.clear();
+    });
+  }
+
+  Widget _board() => LayoutBuilder(builder: (context, box) {
+    final side = box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
+    boardCellUnit = (side - (n - 1) * _boardSpacing) / n;
+    return Center(
+      child: SizedBox(
+        key: boardKey,
+        width: side,
+        height: side,
+        child: Stack(
+          children: [
+            GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 8,
+                crossAxisSpacing: _boardSpacing,
+                mainAxisSpacing: _boardSpacing,
+              ),
+              itemCount: 64,
+              itemBuilder: (context, index) {
+                final row = index ~/ 8, col = index % 8;
+                final value = board[row][col];
+                final item = collectibles[row][col];
+                final shape = previewIndex == null
+                    ? <math.Point<int>>[]
+                    : pieces[previewIndex!];
+                final isPreview = previewRow != null &&
+                    previewCol != null &&
+                    previewIndex != null &&
+                    shape.any((p) =>
+                        previewRow! + p.y == row && previewCol! + p.x == col);
+                final isClearPreview =
+                    previewRows.contains(row) || previewCols.contains(col);
+                return AnimatedContainer(
+                  key: ValueKey('board-cell-${row * n + col}'),
+                  duration: const Duration(milliseconds: 100),
+                  curve: Curves.easeOut,
+                  decoration: BoxDecoration(
+                    color: value >= 0
+                        ? palette[value]
+                        : (isClearPreview
+                            ? const Color(0xFFFFC45C).withValues(alpha: .42)
+                            : (isPreview
+                                ? palette[colors[previewIndex!]]
+                                    .withValues(alpha: .34)
+                                : (isDark
+                                    ? const Color(0xFF1B1F2D)
+                                    : const Color(0xFFE5E8F2)))),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: isClearPreview
+                          ? const Color(0xFFFFC45C)
+                          : (isDark
+                              ? const Color(0xFF303548)
+                              : const Color(0xFFD0D5E3)),
+                      width: isClearPreview ? 1.5 : .6,
+                    ),
+                  ),
+                  child: item >= 0 && value < 0
+                      ? Center(
+                          child: Icon(
+                            item == 0
+                                ? Icons.star_rounded
+                                : Icons.diamond_rounded,
+                            size: 17,
+                            color: item == 0
+                                ? const Color(0xFFFFC83D)
+                                : (item == 1
+                                    ? const Color(0xFFFF72D2)
+                                    : const Color(0xFF50D7F5)),
+                          ),
+                        )
+                      : null,
+                );
+              },
+            ),
+            if (previewRows.isNotEmpty || previewCols.isNotEmpty)
+              Positioned(
+                top: 8,
+                left: 8,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFC45C),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    child: Text(
+                      '${previewRows.isNotEmpty ? 'ROW ×${previewRows.length}' : ''}${previewRows.isNotEmpty && previewCols.isNotEmpty ? '  •  ' : ''}${previewCols.isNotEmpty ? 'COLUMN ×${previewCols.length}' : ''} CLEAR',
+                      style: const TextStyle(
+                        color: Color(0xFF34230A),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   });
-  Widget _tray()=>Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(18)),child:Column(children:[
-    Row(children:[Text('YOUR BLOCKS',style:TextStyle(color:muted,fontSize:10,fontWeight:FontWeight.bold,letterSpacing:1.3)),const Spacer(),Text('TOUCH & DRAG',style:TextStyle(color:muted,fontSize:9))]),
-    const SizedBox(height:10),Row(children:List.generate(3,(i)=>Expanded(child:Center(child:pieces.length<=i||pieces[i].isEmpty?const SizedBox(height:64):Draggable<int>(
-      data:i,onDragStarted:()=>setState(()=>selected=i),onDragEnd:(_)=>setState(() { selected=null; previewRow=null; previewCol=null; previewIndex=null; previewRows.clear(); previewCols.clear(); }),
-      dragAnchorStrategy:(draggable, context, position) {
-        final box = context.findRenderObject() as RenderBox;
-        final local = box.globalToLocal(position);
-        final scale = boardCellUnit / 14;
-        _dragAnchorOffset = Offset((local.dx - 5) * scale, (local.dy - 5) * scale + _dragLift);
-        return _dragAnchorOffset;
-      },
-      feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],boardCellUnit)),
-      child:Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),border:Border.all(color:selected==i?palette[colors[i]]:Colors.transparent,width:1.5)),child:_piece(pieces[i],palette[colors[i]],14)),
-    ))))),
-  ]));
+
+  Widget _tray() => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Text('YOUR BLOCKS', style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.3)),
+            const Spacer(),
+            Text('TOUCH & DRAG', style: TextStyle(color: muted, fontSize: 9)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: List.generate(
+            3,
+            (i) => Expanded(
+              child: Center(
+                child: pieces.length <= i || pieces[i].isEmpty
+                    ? const SizedBox(height: 64)
+                    : GestureDetector(
+                        key: ValueKey('tray-piece-$i'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanStart: (details) => _startPieceDrag(i, details),
+                        onPanUpdate: (details) => _movePieceDrag(i, details),
+                        onPanEnd: (details) => _finishPieceDrag(i, details),
+                        onPanCancel: _clearPieceDrag,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected == i
+                                  ? palette[colors[i]]
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: _piece(pieces[i], palette[colors[i]], 14),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _piece(List<math.Point<int>> shape,Color color,double unit){
     final w=(shape.map((p)=>p.x).reduce((a, b) => a > b ? a : b)+1)*unit,h=(shape.map((p)=>p.y).reduce((a, b) => a > b ? a : b)+1)*unit;
     return SizedBox(width:w,height:h,child:Stack(children:shape.map((p)=>Positioned(left:p.x*unit,top:p.y*unit,child:Container(width:unit-2,height:unit-2,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(4))))).toList()));
@@ -425,7 +620,7 @@ class _GameScreenState extends State<GameScreen> {
   ])))));
 
   @override
-  void dispose() { _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
+  void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
