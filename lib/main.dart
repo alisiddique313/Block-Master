@@ -599,15 +599,33 @@ class _GameScreenState extends State<GameScreen> {
               child: Center(
                 child: pieces.length <= i || pieces[i].isEmpty
                     ? const SizedBox(height: 64)
-                    : GestureDetector(
-                        key: ValueKey('tray-piece-$i'),
+                    : Listener(
                         behavior: HitTestBehavior.opaque,
-                        onPanStart: (details) => _startPieceDrag(i, details),
-                        onPanUpdate: (details) => _movePieceDrag(i, details),
-                        onPanEnd: (_) => _finishPieceDrag(i),
-                        onPanCancel: _clearPieceDrag,
-                        onTap: () => setState(() => selected = i),
-                        child: Container(
+                        onPointerDown: (event) => _startPieceDrag(
+                          i,
+                          DragStartDetails(
+                            globalPosition: event.position,
+                            localPosition: event.localPosition,
+                          ),
+                        ),
+                        onPointerMove: (event) {
+                          if (_activeDragIndex == i) {
+                            _movePieceDrag(
+                              i,
+                              DragUpdateDetails(
+                                globalPosition: event.position,
+                                delta: event.delta,
+                              ),
+                            );
+                          }
+                        },
+                        onPointerUp: (_) => _finishPieceDrag(i),
+                        onPointerCancel: (_) => _clearPieceDrag(),
+                        child: GestureDetector(
+                          key: ValueKey('tray-piece-$i'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => selected = i),
+                          child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(10),
@@ -618,7 +636,8 @@ class _GameScreenState extends State<GameScreen> {
                               width: 1.5,
                             ),
                           ),
-                          child: _piece(pieces[i], palette[colors[i]], 14),
+                            child: _piece(pieces[i], palette[colors[i]], 14),
+                          ),
                         ),
                       ),
               ),
