@@ -94,6 +94,7 @@ class _GameScreenState extends State<GameScreen> {
   final List<int> collected = [0, 0, 0];
   int? previewRow, previewCol, previewIndex;
   final GlobalKey boardKey = GlobalKey();
+  final List<GlobalKey> _trayPieceKeys = List.generate(3, (_) => GlobalKey());
   SharedPreferences? prefs;
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
   Color get panel => isDark ? const Color(0xFF1B1F2D) : Colors.white;
@@ -336,7 +337,6 @@ class _GameScreenState extends State<GameScreen> {
   ])));
   static const double _dragLift = 72;
   static const double _boardSpacing = 3;
-  static const double _trayInset = 6.5;
 
   void _updateDragPreviewFromPointer(int index, Offset pointerGlobal, double side) {
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
@@ -388,12 +388,19 @@ class _GameScreenState extends State<GameScreen> {
     if (paused || over || index < 0 || index >= pieces.length || pieces[index].isEmpty) {
       return;
     }
-    // Convert tray coordinates to board pitch (cell width + grid gap).
-    // The gesture starts outside the piece's 5px padding and 1.5px border.
-    final scale = (boardCellUnit + _boardSpacing) / 14;
+    // Measure the pointer against the actual rendered piece, not the
+    // surrounding tray/padding. This keeps the exact grabbed cell under the
+    // finger when the piece is moved onto the board.
+    final trayRender =
+        _trayPieceKeys[index].currentContext?.findRenderObject() as RenderBox?;
+    final trayLocal = trayRender?.globalToLocal(details.globalPosition) ??
+        Offset.zero;
+    final boardPitch = boardCellUnit + _boardSpacing;
+    const trayPitch = 14.0;
+    final scale = boardPitch / trayPitch;
     _dragGrabOffset = Offset(
-      (details.localPosition.dx > _trayInset ? details.localPosition.dx - _trayInset : 0.0) * scale,
-      (details.localPosition.dy > _trayInset ? details.localPosition.dy - _trayInset : 0.0) * scale,
+      trayLocal.dx.clamp(0.0, double.infinity).toDouble() * scale,
+      trayLocal.dy.clamp(0.0, double.infinity).toDouble() * scale,
     );
     _dragPointerGlobal = details.globalPosition;
     _activeDragIndex = index;
@@ -438,8 +445,9 @@ class _GameScreenState extends State<GameScreen> {
     _place(index, row, col);
   }
 
-  void _finishPieceDrag(int index) {
+  void _finishPieceDrag(int index, {Offset? pointerGlobal}) {
     if (_activeDragIndex != index) return;
+    if (pointerGlobal != null) _dragPointerGlobal = pointerGlobal;
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
     if (render != null) {
       _updateDragPreviewFromPointer(index, _dragPointerGlobal, render.size.width);
@@ -619,7 +627,8 @@ class _GameScreenState extends State<GameScreen> {
                             );
                           }
                         },
-                        onPointerUp: (_) => _finishPieceDrag(i),
+                        onPointerUp: (event) =>
+                            _finishPieceDrag(i, pointerGlobal: event.position),
                         onPointerCancel: (_) => _clearPieceDrag(),
                         child: GestureDetector(
                           key: ValueKey('tray-piece-$i'),
@@ -636,7 +645,10 @@ class _GameScreenState extends State<GameScreen> {
                               width: 1.5,
                             ),
                           ),
-                            child: _piece(pieces[i], palette[colors[i]], 14),
+                            child: SizedBox(
+                              key: _trayPieceKeys[i],
+                              child: _piece(pieces[i], palette[colors[i]], 14),
+                            ),
                           ),
                         ),
                       ),

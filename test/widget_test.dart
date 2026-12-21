@@ -80,6 +80,13 @@ void main() {
       greaterThan(0),
       reason: 'Dragging a tray piece onto the board should place its cells.',
     );
+    final droppedCell = tester.widget<AnimatedContainer>(targetCell);
+    final droppedDecoration = droppedCell.decoration! as BoxDecoration;
+    expect(
+      palette.contains(droppedDecoration.color),
+      isTrue,
+      reason: 'The exact board cell under the grabbed block must be occupied after drop.',
+    );
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();
