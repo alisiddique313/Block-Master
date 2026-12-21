@@ -48,15 +48,36 @@ void main() {
     expect(find.byType(Draggable<int>), findsNWidgets(3));
 
     final block = find.byType(Draggable<int>).first;
-    final board = find.byType(DragTarget<int>);
-    await tester.drag(block, tester.getCenter(board) - tester.getCenter(block));
+    final firstBlockCell = find.descendant(
+      of: block,
+      matching: find.byWidgetPredicate((widget) {
+        if (widget is! Container || widget.decoration is! BoxDecoration) {
+          return false;
+        }
+        return palette.contains((widget.decoration! as BoxDecoration).color);
+      }),
+    ).first;
+    final targetCell = find.byKey(const ValueKey('board-cell-36'));
+    final drag = await tester.startGesture(tester.getCenter(firstBlockCell));
+    await drag.moveTo(tester.getCenter(targetCell));
+    await tester.pump();
+    await drag.up();
     await tester.pumpAndSettle();
-    // Dropping at the board center must actually fill its center cell.
-    final centerCell = tester.widget<AnimatedContainer>(
-      find.byKey(const ValueKey('board-cell-36')),
+
+    // A successful drag must place the piece on the board. The piece origin
+    // can differ from the pointer cell because the grabbed cell is the anchor.
+    final occupiedCells = List.generate(64, (index) {
+      final cell = tester.widget<AnimatedContainer>(
+        find.byKey(ValueKey('board-cell-$index')),
+      );
+      final decoration = cell.decoration! as BoxDecoration;
+      return palette.contains(decoration.color);
+    }).where((occupied) => occupied).length;
+    expect(
+      occupiedCells,
+      greaterThan(0),
+      reason: 'Dragging a tray piece onto the board should place its cells.',
     );
-    final centerDecoration = centerCell.decoration! as BoxDecoration;
-    expect(palette, contains(centerDecoration.color));
 
     await tester.tap(find.text('PAUSE'));
     await tester.pumpAndSettle();

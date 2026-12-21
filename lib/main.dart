@@ -311,12 +311,16 @@ class _GameScreenState extends State<GameScreen> {
     Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:13,color:color),const SizedBox(width:4),Text(label,style:TextStyle(fontSize:9,color:muted,fontWeight:FontWeight.bold))]),
     const SizedBox(height:4),Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
   ])));
-  void _updateDragPreview(int index, Offset pointerGlobal, double side) {
+  static const double _dragLift = 72;
+
+  void _updateDragPreview(int index, Offset dragOffsetGlobal, double side) {
     final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
     if (render == null || index < 0 || index >= pieces.length) return;
-    // DragTargetDetails.offset is the pointer position minus the drag anchor.
-    // Add the anchor back to recover the real finger position in global space.
-    final local = render.globalToLocal(pointerGlobal + _dragAnchorOffset);
+    // DragTargetDetails.offset is the pointer position minus the feedback anchor.
+    // The anchor includes the 72px visual lift. Add only that lift back so the
+    // grabbed block cell stays under the finger instead of treating the finger
+    // itself as the block's top-left corner.
+    final local = render.globalToLocal(dragOffsetGlobal + const Offset(0, _dragLift));
     final cell = side / n;
     final row = (local.dy / cell).floor(), col = (local.dx / cell).floor();
     final shape = pieces[index];
@@ -338,7 +342,7 @@ class _GameScreenState extends State<GameScreen> {
       child:DragTarget<int>(
         onMove:(d) => _updateDragPreview(d.data, d.offset, side),
         onLeave:(_) => setState(() { previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear(); }),
-        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset + _dragAnchorOffset);final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
+        onAcceptWithDetails:(d){final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;final local=box.globalToLocal(d.offset + const Offset(0, _dragLift));final cell=side/8;_place(d.data,(local.dy/cell).floor(),(local.dx/cell).floor());setState(() { previewRow=null;previewCol=null;previewIndex=null;previewRows.clear();previewCols.clear(); });},
         builder:(context,candidates,rejected)=>Stack(children:[GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 3, mainAxisSpacing: 3),
@@ -381,7 +385,7 @@ class _GameScreenState extends State<GameScreen> {
         final box = context.findRenderObject() as RenderBox;
         final local = box.globalToLocal(position);
         final scale = boardCellUnit / 14;
-        _dragAnchorOffset = Offset((local.dx - 5) * scale, (local.dy - 5) * scale + 72);
+        _dragAnchorOffset = Offset((local.dx - 5) * scale, (local.dy - 5) * scale + _dragLift);
         return _dragAnchorOffset;
       },
       feedback:Material(color:Colors.transparent,child:_piece(pieces[i],palette[colors[i]],boardCellUnit)),
