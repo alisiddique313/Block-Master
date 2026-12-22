@@ -66,6 +66,7 @@ class _GameScreenState extends State<GameScreen> {
   List<List<int>> board = List.generate(n, (_) => List.filled(n, -1));
   List<List<math.Point<int>>> pieces = [];
   List<int> colors = [];
+  List<List<int>> pieceItems = [];
   List<int> scores = [];
   int score = 0, best = 0, combo = 0, tab = 0, dailyTarget = 1200;
   bool paused = false, over = false, daily = false;
@@ -162,15 +163,10 @@ class _GameScreenState extends State<GameScreen> {
     HapticFeedback.mediumImpact();
   }
   void _setupCollectibles() {
+    // Objectives now travel inside the offered block cells, never hidden
+    // underneath random empty board cells.
     collectibles = List.generate(n, (_) => List.filled(n, -1));
     collected.setAll(0, [0, 0, 0]);
-    final cells = List.generate(n * n, (i) => i)..shuffle(random);
-    for (var type = 0; type < 3; type++) {
-      for (var count = 0; count < 5; count++) {
-        final cell = cells.removeLast();
-        collectibles[cell ~/ n][cell % n] = type;
-      }
-    }
   }
   bool get _objectivesComplete => collected.every((count) => count >= 5);
   void _showAudioSettings() {
@@ -189,6 +185,15 @@ class _GameScreenState extends State<GameScreen> {
   void _newPieces() {
     pieces = List.generate(3, (_) => shapes[random.nextInt(shapes.length)]);
     colors = List.generate(3, (_) => random.nextInt(palette.length));
+    pieceItems = List.generate(3, (slot) {
+      final items = List.filled(pieces[slot].length, -1);
+      if (adventure && items.isNotEmpty) {
+        // Put one visible objective into each offered piece. The objective
+        // stays attached to that exact block cell when it is placed.
+        items[random.nextInt(items.length)] = (level + slot + collected.fold(0, (a, b) => a + b)) % 3;
+      }
+      return items;
+    });
   }
   void _exitToMenu() {
     setState(() {
@@ -233,24 +238,34 @@ class _GameScreenState extends State<GameScreen> {
     var foundStars = 0, foundPink = 0, foundBlue = 0, cleared = 0;
     final clearIndices = <int>{};
     setState(() {
-      for (final p in shape) {
+      for (var cell = 0; cell < shape.length; cell++) {
+        final p = shape[cell];
         board[row+p.y][col+p.x] = colors[index];
-        final item = collectibles[row+p.y][col+p.x];
-        if (item >= 0) {
-          collected[item]++;
-          collectibles[row+p.y][col+p.x] = -1;
-          if (item == 0) foundStars++;
-          if (item == 1) foundPink++;
-          if (item == 2) foundBlue++;
-        }
+        collectibles[row+p.y][col+p.x] =
+            cell < pieceItems[index].length ? pieceItems[index][cell] : -1;
       }
       score += shape.length * 10;
       final rows = [for (var r=0;r<n;r++) if (board[r].every((v)=>v>=0)) r];
       final cols = [for (var c=0;c<n;c++) if (List.generate(n,(r)=>board[r][c]).every((v)=>v>=0)) c];
       cleared = rows.length + cols.length;
-      // Collect every objective caught in a completed row/column before the blast clears it.
-      for (final r in rows) { for (var c=0;c<n;c++) { final item = collectibles[r][c]; if (item >= 0) { collected[item]++; collectibles[r][c] = -1; if (item == 0) foundStars++; if (item == 1) foundPink++; if (item == 2) foundBlue++; } } }
-      for (final c in cols) { for (var r=0;r<n;r++) { final item = collectibles[r][c]; if (item >= 0) { collected[item]++; collectibles[r][c] = -1; if (item == 0) foundStars++; if (item == 1) foundPink++; if (item == 2) foundBlue++; } } }
+      // Count each collectible once, even when a cell belongs to both a
+      // completed row and column.
+      for (final r in rows) {
+        for (var c = 0; c < n; c++) { clearIndices.add(r * n + c); }
+      }
+      for (final c in cols) {
+        for (var r = 0; r < n; r++) { clearIndices.add(r * n + c); }
+      }
+      for (final cell in clearIndices) {
+        final item = collectibles[cell ~/ n][cell % n];
+        if (item >= 0) {
+          collected[item]++;
+          if (item == 0) foundStars++;
+          if (item == 1) foundPink++;
+          if (item == 2) foundBlue++;
+          collectibles[cell ~/ n][cell % n] = -1;
+        }
+      }
       if (cleared > 0) {
         combo++;
         score += cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
@@ -259,6 +274,7 @@ class _GameScreenState extends State<GameScreen> {
         _clearingCells = clearIndices;
       } else { combo = 0; _clearingCells.clear(); }
       pieces[index] = [];
+      pieceItems[index] = [];
       selected = null;
       if (pieces.every((p)=>p.isEmpty)) _newPieces();
       if (score > best) { best = score; prefs?.setInt('best',best); }
@@ -440,7 +456,7 @@ class _GameScreenState extends State<GameScreen> {
         child: IgnorePointer(
           child: Material(
             color: Colors.transparent,
-            child: _piece(pieces[index], palette[colors[index]], boardCellUnit + _boardSpacing),
+            child: _piece(pieces[index], palette[colors[index]], boardCellUnit + _boardSpacing, items: pieceItems[index]),
           ),
         ),
       ),
@@ -567,18 +583,23 @@ class _GameScreenState extends State<GameScreen> {
                       width: isClearPreview ? 1.5 : .6,
                     ),
                   ),
-                  child: item >= 0 && value < 0
+                  child: item >= 0 && value >= 0
                       ? Center(
-                          child: Icon(
-                            item == 0
-                                ? Icons.star_rounded
-                                : Icons.diamond_rounded,
-                            size: 17,
-                            color: item == 0
-                                ? const Color(0xFFFFC83D)
-                                : (item == 1
-                                    ? const Color(0xFFFF72D2)
-                                    : const Color(0xFF50D7F5)),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF263C42).withValues(alpha: .78),
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: Colors.white.withValues(alpha: .55), width: 1.2),
+                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 2))],
+                            ),
+                            padding: const EdgeInsets.all(2),
+                            child: Icon(
+                              item == 0 ? Icons.star_rounded : Icons.diamond_rounded,
+                              size: 17,
+                              color: item == 0
+                                  ? const Color(0xFFFFC83D)
+                                  : (item == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5)),
+                            ),
                           ),
                         )
                       : null,
@@ -676,7 +697,7 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                             child: SizedBox(
                               key: _trayPieceKeys[i],
-                              child: _piece(pieces[i], palette[colors[i]], 14),
+                              child: _piece(pieces[i], palette[colors[i]], 14, items: pieceItems[i]),
                             ),
                           ),
                         ),
@@ -689,7 +710,7 @@ class _GameScreenState extends State<GameScreen> {
     ),
   );
 
-  Widget _piece(List<math.Point<int>> shape, Color color, double pitch) {
+  Widget _piece(List<math.Point<int>> shape, Color color, double pitch, {List<int>? items}) {
     final width = (shape.map((p) => p.x).reduce((a, b) => a > b ? a : b) + 1) * pitch;
     final height = (shape.map((p) => p.y).reduce((a, b) => a > b ? a : b) + 1) * pitch;
     return SizedBox(
@@ -706,12 +727,23 @@ class _GameScreenState extends State<GameScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color.lerp(color, Colors.white, .20)!, color, Color.lerp(color, Colors.black, .16)!],
+                colors: [Color.lerp(color, Colors.white, .24)!, color, Color.lerp(color, Colors.black, .20)!],
               ),
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: Colors.white.withValues(alpha: .20), width: 1),
-              boxShadow: [BoxShadow(color: color.withValues(alpha: .22), blurRadius: 5, offset: const Offset(0, 2))],
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: Colors.white.withValues(alpha: .30), width: 1),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 4, offset: const Offset(0, 2))],
             ),
+            child: (items != null && shape.indexOf(p) < items.length && items[shape.indexOf(p)] >= 0)
+                ? Center(child: Container(
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(color: const Color(0xFF263C42), borderRadius: BorderRadius.circular(3), border: Border.all(color: Colors.white70)),
+                    child: Icon(
+                      items[shape.indexOf(p)] == 0 ? Icons.star_rounded : Icons.diamond_rounded,
+                      size: pitch * .68,
+                      color: items[shape.indexOf(p)] == 0 ? const Color(0xFFFFC83D) : (items[shape.indexOf(p)] == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5)),
+                    ),
+                  ))
+                : null,
           ),
         )).toList(),
       ),
