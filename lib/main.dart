@@ -190,7 +190,7 @@ class _GameScreenState extends State<GameScreen> {
       if (adventure && items.isNotEmpty) {
         // Put one visible objective into each offered piece. The objective
         // stays attached to that exact block cell when it is placed.
-        items[random.nextInt(items.length)] = (level + slot + collected.fold(0, (a, b) => a + b)) % 3;
+        items[random.nextInt(items.length)] = ((level + slot + collected.fold<int>(0, (a, b) => a + b)) % 3).toInt();
       }
       return items;
     });
