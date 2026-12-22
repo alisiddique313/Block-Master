@@ -178,7 +178,7 @@ class _GameScreenState extends State<GameScreen> {
           const Text('AUDIO SETTINGS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
           SwitchListTile(title: const Text('Background music'), subtitle: const Text('Relaxing loop during gameplay'), value: musicEnabled, onChanged: (v) { _setMusic(v); refresh(() {}); }),
           SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block placement and line-clear effects'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
-          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing, Fantastic and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
+          SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Combo callouts during line clears'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
         ])),
       )),
     );
