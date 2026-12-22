@@ -151,6 +151,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('0/5'), findsNWidgets(3));
+    expect(find.text('RUBY'), findsOneWidget);
+    expect(find.text('DIAMOND'), findsOneWidget);
+    expect(find.text('OBSIDIAN'), findsOneWidget);
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
