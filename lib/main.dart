@@ -1330,7 +1330,7 @@ class _GameScreenState extends State<GameScreen> {
             Row(children: [
               Text('LEVEL $unlockedLevel UNLOCKED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
               const Spacer(),
-              Text('$completedLevels.length COMPLETED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
+              Text('${completedLevels.length} COMPLETED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 7),
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
