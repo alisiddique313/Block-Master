@@ -24,7 +24,7 @@ class _BlockMasterAppState extends State<BlockMasterApp> {
     title: 'Block Master', debugShowCheckedModeBanner: false,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: palette[0]), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF2F3F9)),
-    darkTheme: ThemeData(brightness: Brightness.dark, colorScheme: ColorScheme.fromSeed(seedColor: palette[0], brightness: Brightness.dark), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF39BDB1)),
+    darkTheme: ThemeData(brightness: Brightness.dark, colorScheme: ColorScheme.fromSeed(seedColor: palette[0], brightness: Brightness.dark), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF090E1B)),
     home: GameScreen(onTheme: () => setState(() => dark = !dark)),
   );
 }
