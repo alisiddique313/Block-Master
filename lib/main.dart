@@ -364,7 +364,10 @@ class _GameScreenState extends State<GameScreen> {
     // Use the measured global positions of real board cells. GridView can
     // apply layout padding/rounding, so deriving cell coordinates from the
     // outer board size can shift a drop by one or more cells.
-    final pieceOrigin = pointerGlobal - _dragGrabOffset;
+    // Match the visible lifted drag preview exactly. The block is rendered
+    // above the finger, so its board origin must use the same vertical lift;
+    // otherwise the preview and the final snapped cells disagree.
+    final pieceOrigin = pointerGlobal - _dragGrabOffset - const Offset(0, _dragLift);
     final row = ((pieceOrigin.dy - geometry.origin.dy) / geometry.strideY)
         .round();
     final col = ((pieceOrigin.dx - geometry.origin.dx) / geometry.strideX)
