@@ -116,6 +116,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('board-cell-0')));
     await tester.pumpAndSettle();
+    // _place schedules a short-lived placement-highlight cleanup timer.
+    // Advance fake time so the timer completes before the test is disposed.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
     final occupiedCells = List.generate(64, (index) {
       final cell = tester.widget<AnimatedContainer>(
