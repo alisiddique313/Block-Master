@@ -629,7 +629,9 @@ class _GameScreenState extends State<GameScreen> {
                               : const Color(0xFFD0D5E3)),
                       width: isClearPreview ? 1.5 : .6,
                     ),
-                    boxShadow: value >= 0
+                    boxShadow: _clearingCells.contains(index)
+                        ? const [BoxShadow(color: Color(0xFFFFC45C), blurRadius: 17, spreadRadius: 2)]
+                        : (value >= 0
                         ? [
                             BoxShadow(
                               color: palette[value].withValues(alpha: .24),
@@ -645,9 +647,21 @@ class _GameScreenState extends State<GameScreen> {
                                   blurRadius: 4,
                                 ),
                               ]
-                            : const []),
+                            : const [])),
                   ),
-                  child: item >= 0 && value >= 0
+                  child: _clearingCells.contains(index)
+                      ? TweenAnimationBuilder<double>(
+                          key: ValueKey('blast-cell-$_placementAnimationId-$index'),
+                          tween: Tween<double>(begin: .2, end: 1.45),
+                          duration: const Duration(milliseconds: 410),
+                          curve: Curves.easeOutBack,
+                          builder: (context, scale, child) => Opacity(
+                            opacity: (1.35 - scale / 1.7).clamp(0.0, 1.0),
+                            child: Transform.scale(scale: scale, child: child),
+                          ),
+                          child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFF0B3), size: 21),
+                        )
+                      : (item >= 0 && value >= 0
                       ? Center(
                           child: _collectibleBadge(
                             item,
@@ -655,7 +669,7 @@ class _GameScreenState extends State<GameScreen> {
                             animationKey: ValueKey('board-objective-$index-$item'),
                           ),
                         )
-                      : null,
+                      : null),
                   );
                 final animatedCell = _justPlacedCells.contains(index)
                     ? TweenAnimationBuilder<double>(
