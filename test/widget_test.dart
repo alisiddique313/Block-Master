@@ -61,7 +61,10 @@ void main() {
     ).first;
     final targetCell = find.byKey(const ValueKey('board-cell-36'));
     final drag = await tester.startGesture(tester.getCenter(firstBlockCell));
-    await drag.moveTo(tester.getCenter(targetCell));
+    // The in-game drag preview is intentionally lifted 72 logical pixels
+    // above the finger. Move the finger below the target so the visible
+    // preview's grabbed cell aligns with the target board cell.
+    await drag.moveTo(tester.getCenter(targetCell) + const Offset(0, 72));
     await tester.pump();
     await drag.up();
     await tester.pumpAndSettle();
