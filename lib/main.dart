@@ -848,14 +848,14 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _tray() => Container(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202B49), Color(0xFF121A2D)]), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF6078B9).withValues(alpha: .28))),
     child: Column(
       children: [
         Row(
           children: [
-            Text('YOUR BLOCKS', style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.3)),
+            Text('YOUR BLOCKS', style: const TextStyle(color: Color(0xFFE2E5FF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
             const Spacer(),
-            Text('TOUCH & DRAG', style: TextStyle(color: muted, fontSize: 9)),
+            Text('TOUCH & DRAG', style: const TextStyle(color: Color(0xFF9EACD0), fontSize: 9, fontWeight: FontWeight.w800)),
           ],
         ),
         if (!_hasPlacedAnyBlock) ...[
@@ -1353,65 +1353,71 @@ class _GameScreenState extends State<GameScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back_rounded)),
-          const Expanded(child: Text('GEM ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: .8))),
-          Text('LEVELS', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w900)),
+          const Expanded(child: Text('GEM ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .8))),
+          Text('WORLD 01', style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900)),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 7),
         Container(
           padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF29245F), Color(0xFF171B35)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B3287), Color(0xFF1B2446), Color(0xFF141C31)]),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFF8C7CFF).withValues(alpha: .38)),
+            border: Border.all(color: const Color(0xFF9D8DFF).withValues(alpha: .4)),
+            boxShadow: const [BoxShadow(color: Color(0x332D258A), blurRadius: 18, offset: Offset(0, 7))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('YOUR JOURNEY', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                Text('THE CRYSTAL KINGDOM', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .6)),
                 SizedBox(height: 4),
-                Text('Every level reveals a new relic.', style: TextStyle(color: Color(0xFFC4C7DC), fontSize: 10)),
+                Text('Your journey begins with the first gem.', style: TextStyle(color: Color(0xFFD0D2E9), fontSize: 9)),
               ])),
-              _collectibleToken(2, 27), const SizedBox(width: 8), _collectibleToken(1, 27),
+              _collectibleToken(0, 25), const SizedBox(width: 7), _collectibleToken(1, 25),
             ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 15),
             Row(children: [
-              Text('LEVEL $unlockedLevel UNLOCKED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
+              Text('LEVEL $unlockedLevel UNLOCKED', style: const TextStyle(color: Color(0xFFFFD77B), fontSize: 9, fontWeight: FontWeight.w900)),
               const Spacer(),
-              Text('${completedLevels.length} COMPLETED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
+              Text('${completedLevels.length} / 30 CLEARED', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 7),
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
-              value: (completedLevels.length / 30).clamp(0.0, 1.0).toDouble(), minHeight: 6,
-              backgroundColor: Colors.white.withValues(alpha: .12),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF8DDBCB)),
+              value: (completedLevels.length / 30).clamp(0.0, 1.0).toDouble(), minHeight: 7,
+              backgroundColor: Colors.white.withValues(alpha: .13),
+              valueColor: const AlwaysStoppedAnimation(Color(0xFF68E0BE)),
             )),
             const SizedBox(height: 7),
-            Text('$adventureRewards relic rewards earned', style: const TextStyle(color: Color(0xFFB8B0FF), fontSize: 9, fontWeight: FontWeight.w700)),
+            Text('$adventureRewards relic rewards collected', style: const TextStyle(color: Color(0xFFBFB6FF), fontSize: 9, fontWeight: FontWeight.w700)),
           ]),
         ),
         const SizedBox(height: 16),
         Row(children: [
-          const Text('SELECT A LEVEL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8)),
-          const Spacer(), Text('30 LEVELS', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.bold)),
+          const Text('CHOOSE YOUR LEVEL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8)),
+          const Spacer(), Text('30 CHALLENGES', style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900)),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 9),
         Expanded(child: GridView.builder(
           itemCount: 30,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .92),
           itemBuilder: (context, index) {
             final number = index + 1;
             final locked = number > unlockedLevel;
             final complete = completedLevels.contains(number);
-            final tint = locked ? muted : (complete ? const Color(0xFF42D7B2) : const Color(0xFF9B83FF));
-            return Material(color: tint.withValues(alpha: locked ? .055 : .13), borderRadius: BorderRadius.circular(17), child: InkWell(
+            final tint = locked ? const Color(0xFF65708B) : (complete ? const Color(0xFF45D7B1) : const Color(0xFF9B8CFF));
+            return Material(color: Colors.transparent, child: InkWell(
               onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
               borderRadius: BorderRadius.circular(17),
-              child: Container(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: tint.withValues(alpha: .38))),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: locked ? [const Color(0xFF20283A), const Color(0xFF151C2B)] : [tint.withValues(alpha: .28), const Color(0xFF171F33)]),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: tint.withValues(alpha: locked ? .16 : .55), width: locked ? 1 : 1.4),
+                  boxShadow: locked ? [] : [BoxShadow(color: tint.withValues(alpha: .12), blurRadius: 12, offset: const Offset(0, 4))],
+                ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(locked ? Icons.lock_rounded : (complete ? Icons.verified_rounded : Icons.diamond_rounded), color: tint, size: 21),
+                  Icon(locked ? Icons.lock_rounded : (complete ? Icons.stars_rounded : Icons.diamond_rounded), color: tint, size: 23),
                   const SizedBox(height: 4),
-                  Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : null, fontSize: 15)),
+                  Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : Colors.white, fontSize: 16)),
                   Text(complete ? 'CLEARED' : (locked ? 'LOCKED' : 'PLAY'), style: TextStyle(fontSize: 7, color: tint, fontWeight: FontWeight.w900, letterSpacing: .5)),
                 ]),
               ),
