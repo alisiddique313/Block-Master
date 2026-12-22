@@ -331,16 +331,6 @@ class _GameScreenState extends State<GameScreen> {
     if (scores.length > 10) scores = scores.take(10).toList();
     prefs?.setStringList('scores',scores.map((e)=>'$e').toList());
   }
-  void _showScores() => showModalBottomSheet<void>(
-    context: context, backgroundColor: panel,
-    builder: (context)=>SafeArea(child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Text('YOUR TOP SCORES',style: TextStyle(fontWeight: FontWeight.w900,letterSpacing: 1.5)),
-      const SizedBox(height: 12),
-      if (scores.isEmpty) const Text('Play a game to add your first score.'),
-      for (var i=0;i<scores.length;i++) ListTile(leading: CircleAvatar(backgroundColor: palette[i%palette.length],child: Text('${i+1}',style: const TextStyle(color: Colors.white))),title: Text('${scores[i]} points'),trailing: i==0 ? const Icon(Icons.emoji_events,color: Color(0xFFFFB547)) : null),
-    ]))),
-  );
-
   Widget _header() => Row(children: [
     if (started) IconButton(onPressed: _exitToMenu, icon: const Icon(Icons.arrow_back_rounded)),
     Container(width:43,height:43,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF9B8CFF),Color(0xFF5144D8),Color(0xFF29245F)]),borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFC8C0FF).withValues(alpha:.6)),boxShadow:const [BoxShadow(color:Color(0x554F43D9),blurRadius:14,offset:Offset(0,5))]),child:const Icon(Icons.grid_view_rounded,color:Colors.white,size:25)),
