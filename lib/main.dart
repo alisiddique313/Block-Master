@@ -712,7 +712,7 @@ class _GameScreenState extends State<GameScreen> {
                           const Icon(Icons.bolt_rounded, color: Color(0xFFFFE27A), size: 32),
                           Text(_celebrationLabel, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                           const SizedBox(height: 3),
-                          Text('+${_celebrationBonus}', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 16, fontWeight: FontWeight.w900)),
+                          Text('+$_celebrationBonus', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 16, fontWeight: FontWeight.w900)),
                         ]),
                       ),
                     ),
@@ -977,7 +977,7 @@ class _GameScreenState extends State<GameScreen> {
                             color: Color(0xFF633B0B), size: 52),
                       ),
                       const SizedBox(height: 14),
-                      Text('LEVEL ' + level.toString() + ' CLEARED!',
+                      Text('LEVEL $level CLEARED!',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
@@ -1009,8 +1009,7 @@ class _GameScreenState extends State<GameScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
-                          '+' + _lastLevelReward.toString() +
-                              ' REWARDS  •  ' + score.toString() + ' POINTS',
+                          '+$_lastLevelReward REWARDS  •  $score POINTS',
                           style: const TextStyle(
                             color: Color(0xFFFFC45C),
                             fontWeight: FontWeight.w900,
@@ -1044,11 +1043,8 @@ class _GameScreenState extends State<GameScreen> {
                       Text(
                         over
                             ? (adventure
-                                ? 'Stars ' + collected[0].toString() +
-                                    '/5 • Gems ' + collected[1].toString() +
-                                    '/5 • Diamonds ' + collected[2].toString() +
-                                    '/5'
-                                : 'Your score: ' + score.toString())
+                                ? 'Stars ${collected[0]}/5 • Gems ${collected[1]}/5 • Diamonds ${collected[2]}/5'
+                                : 'Your score: $score')
                             : 'Your board is waiting.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted),
