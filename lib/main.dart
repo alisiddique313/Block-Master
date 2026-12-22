@@ -337,7 +337,7 @@ class _GameScreenState extends State<GameScreen> {
     const SizedBox(width:10),
     const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK MASTER',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.25,fontSize:14)),Text('PUZZLE • RELAX • REPEAT',style:TextStyle(fontSize:8,letterSpacing:1.05,color:Color(0xFF9B8CFF),fontWeight:FontWeight.w800))])),
     if (!started) IconButton(tooltip:'How to play',onPressed:_showHowToPlay,icon:const Icon(Icons.help_outline_rounded)),
-    IconButton(tooltip:'Settings',onPressed:_showAudioSettings,icon:const Icon(Icons.settings_rounded)),
+    IconButton(tooltip:'Audio settings',onPressed:_showAudioSettings,icon:const Icon(Icons.settings_rounded)),
     IconButton(tooltip:'Change theme',onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode_rounded:Icons.dark_mode_rounded)),
   ]);
 
