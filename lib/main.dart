@@ -236,7 +236,7 @@ class _GameScreenState extends State<GameScreen> {
     if (paused || over || index < 0 || index >= 3 || pieces[index].isEmpty) return;
     final shape = pieces[index];
     if (!_fits(shape,row,col)) return;
-    var foundStars = 0, foundPink = 0, foundBlue = 0, cleared = 0;
+    var cleared = 0;
     final clearIndices = <int>{};
     final placedIndices = <int>{};
     setState(() {
@@ -263,9 +263,6 @@ class _GameScreenState extends State<GameScreen> {
         final item = collectibles[cell ~/ n][cell % n];
         if (item >= 0) {
           collected[item]++;
-          if (item == 0) foundStars++;
-          if (item == 1) foundPink++;
-          if (item == 2) foundBlue++;
           collectibles[cell ~/ n][cell % n] = -1;
         }
       }
