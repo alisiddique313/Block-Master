@@ -341,7 +341,18 @@ class _GameScreenState extends State<GameScreen> {
   );
   Widget _objective(IconData icon, Color color, int count) => Row(children: [
     Icon(icon, color: color, size: 24), const SizedBox(width: 5),
-    Text('$count/5', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+    AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: Text(
+        '$count/5',
+        key: ValueKey<int>(count),
+        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+      ),
+    ),
   ]);
   Widget _stats() => Row(children:[
     _stat('SCORE','$score',Icons.bolt,palette[0]),const SizedBox(width:8),
@@ -596,24 +607,30 @@ class _GameScreenState extends State<GameScreen> {
                               : const Color(0xFFD0D5E3)),
                       width: isClearPreview ? 1.5 : .6,
                     ),
+                    boxShadow: value >= 0
+                        ? [
+                            BoxShadow(
+                              color: palette[value].withValues(alpha: .24),
+                              blurRadius: 5,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : (isPreview
+                            ? [
+                                BoxShadow(
+                                  color: palette[colors[previewIndex!]]
+                                      .withValues(alpha: .16),
+                                  blurRadius: 4,
+                                ),
+                              ]
+                            : const []),
                   ),
                   child: item >= 0 && value >= 0
                       ? Center(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF263C42).withValues(alpha: .78),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: Colors.white.withValues(alpha: .55), width: 1.2),
-                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 2))],
-                            ),
-                            padding: const EdgeInsets.all(2),
-                            child: Icon(
-                              item == 0 ? Icons.star_rounded : Icons.diamond_rounded,
-                              size: 17,
-                              color: item == 0
-                                  ? const Color(0xFFFFC83D)
-                                  : (item == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5)),
-                            ),
+                          child: _collectibleBadge(
+                            item,
+                            17,
+                            animationKey: ValueKey('board-objective-$index-$item'),
                           ),
                         )
                       : null,
@@ -724,6 +741,38 @@ class _GameScreenState extends State<GameScreen> {
     ),
   );
 
+  Widget _collectibleBadge(
+    int item,
+    double size, {
+    required Key animationKey,
+  }) {
+    final color = item == 0
+        ? const Color(0xFFFFC83D)
+        : (item == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5));
+    final icon = item == 0 ? Icons.star_rounded : Icons.diamond_rounded;
+
+    return TweenAnimationBuilder<double>(
+      key: animationKey,
+      tween: Tween<double>(begin: .35, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: const Color(0xFF263C42).withValues(alpha: .88),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: Colors.white.withValues(alpha: .7), width: 1),
+          boxShadow: const [
+            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+          ],
+        ),
+        child: Icon(icon, size: size, color: color),
+      ),
+    );
+  }
+
   Widget _piece(List<math.Point<int>> shape, Color color, double pitch, {List<int>? items}) {
     final width = (shape.map((p) => p.x).reduce((a, b) => a > b ? a : b) + 1) * pitch;
     final height = (shape.map((p) => p.y).reduce((a, b) => a > b ? a : b) + 1) * pitch;
@@ -748,15 +797,15 @@ class _GameScreenState extends State<GameScreen> {
               boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 4, offset: const Offset(0, 2))],
             ),
             child: (items != null && shape.indexOf(p) < items.length && items[shape.indexOf(p)] >= 0)
-                ? Center(child: Container(
-                    padding: const EdgeInsets.all(1),
-                    decoration: BoxDecoration(color: const Color(0xFF263C42), borderRadius: BorderRadius.circular(3), border: Border.all(color: Colors.white70)),
-                    child: Icon(
-                      items[shape.indexOf(p)] == 0 ? Icons.star_rounded : Icons.diamond_rounded,
-                      size: pitch * .68,
-                      color: items[shape.indexOf(p)] == 0 ? const Color(0xFFFFC83D) : (items[shape.indexOf(p)] == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5)),
+                ? Center(
+                    child: _collectibleBadge(
+                      items[shape.indexOf(p)],
+                      pitch * .68,
+                      animationKey: ValueKey(
+                        'piece-objective-${shape.indexOf(p)}-${items[shape.indexOf(p)]}',
+                      ),
                     ),
-                  ))
+                  )
                 : null,
           ),
         )).toList(),
