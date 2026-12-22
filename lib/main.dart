@@ -94,6 +94,7 @@ class _GameScreenState extends State<GameScreen> {
   final List<int> collected = [0, 0, 0];
   int? previewRow, previewCol, previewIndex;
   final GlobalKey boardKey = GlobalKey();
+  final List<GlobalKey> _boardGeometryKeys = List.generate(3, (_) => GlobalKey());
   final List<GlobalKey> _trayPieceKeys = List.generate(3, (_) => GlobalKey());
   SharedPreferences? prefs;
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
@@ -338,16 +339,39 @@ class _GameScreenState extends State<GameScreen> {
   static const double _dragLift = 72;
   static const double _boardSpacing = 3;
 
-  void _updateDragPreviewFromPointer(int index, Offset pointerGlobal, double side) {
-    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (render == null || index < 0 || index >= pieces.length) return;
-    // The pointer is converted to the top-left of the piece using the exact
-    // cell that was grabbed in the tray, not the top-left of the whole piece.
-    final local = render.globalToLocal(pointerGlobal - _dragGrabOffset);
-    final cell = (side - (n - 1) * _boardSpacing) / n;
-    final stride = cell + _boardSpacing;
-    final row = (local.dy / stride).floor();
-    final col = (local.dx / stride).floor();
+  ({Offset origin, double strideX, double strideY})? _readBoardGeometry() {
+    final first = _boardGeometryKeys[0].currentContext?.findRenderObject()
+        as RenderBox?;
+    final nextColumn = _boardGeometryKeys[1].currentContext?.findRenderObject()
+        as RenderBox?;
+    final nextRow = _boardGeometryKeys[2].currentContext?.findRenderObject()
+        as RenderBox?;
+    if (first == null || nextColumn == null || nextRow == null) return null;
+    final origin = first.localToGlobal(Offset.zero);
+    final columnOrigin = nextColumn.localToGlobal(Offset.zero);
+    final rowOrigin = nextRow.localToGlobal(Offset.zero);
+    final strideX = columnOrigin.dx - origin.dx;
+    final strideY = rowOrigin.dy - origin.dy;
+    if (strideX <= 0 || strideY <= 0) return null;
+    return (origin: origin, strideX: strideX, strideY: strideY);
+  }
+
+  void _updateDragPreviewFromPointer(int index, Offset pointerGlobal) {
+    if (index < 0 || index >= pieces.length) return;
+    final geometry = _readBoardGeometry();
+    if (geometry == null) return;
+
+    // Use the measured global positions of real board cells. GridView can
+    // apply layout padding/rounding, so deriving cell coordinates from the
+    // outer board size can shift a drop by one or more cells.
+    // Match the visible lifted drag preview exactly. The block is rendered
+    // above the finger, so its board origin must use the same vertical lift;
+    // otherwise the preview and the final snapped cells disagree.
+    final pieceOrigin = pointerGlobal - _dragGrabOffset - const Offset(0, _dragLift);
+    final row = ((pieceOrigin.dy - geometry.origin.dy) / geometry.strideY)
+        .round();
+    final col = ((pieceOrigin.dx - geometry.origin.dx) / geometry.strideX)
+        .round();
     final shape = pieces[index];
     final valid = _fits(shape, row, col);
     final rows = <int>{}, cols = <int>{};
@@ -395,12 +419,15 @@ class _GameScreenState extends State<GameScreen> {
         _trayPieceKeys[index].currentContext?.findRenderObject() as RenderBox?;
     final trayLocal = trayRender?.globalToLocal(details.globalPosition) ??
         Offset.zero;
-    final boardPitch = boardCellUnit + _boardSpacing;
     const trayPitch = 14.0;
-    final scale = boardPitch / trayPitch;
+    final geometry = _readBoardGeometry();
+    final scaleX = (geometry?.strideX ?? (boardCellUnit + _boardSpacing)) /
+        trayPitch;
+    final scaleY = (geometry?.strideY ?? (boardCellUnit + _boardSpacing)) /
+        trayPitch;
     _dragGrabOffset = Offset(
-      trayLocal.dx.clamp(0.0, double.infinity).toDouble() * scale,
-      trayLocal.dy.clamp(0.0, double.infinity).toDouble() * scale,
+      trayLocal.dx.clamp(0.0, double.infinity).toDouble() * scaleX,
+      trayLocal.dy.clamp(0.0, double.infinity).toDouble() * scaleY,
     );
     _dragPointerGlobal = details.globalPosition;
     _activeDragIndex = index;
@@ -422,7 +449,7 @@ class _GameScreenState extends State<GameScreen> {
     final boardContext = boardKey.currentContext;
     final render = boardContext?.findRenderObject() as RenderBox?;
     if (render != null) {
-      _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
+      _updateDragPreviewFromPointer(index, details.globalPosition);
     }
   }
 
@@ -430,10 +457,7 @@ class _GameScreenState extends State<GameScreen> {
     if (_activeDragIndex != index) return;
     _dragPointerGlobal = details.globalPosition;
     _dragOverlay?.markNeedsBuild();
-    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (render != null) {
-      _updateDragPreviewFromPointer(index, details.globalPosition, render.size.width);
-    }
+    _updateDragPreviewFromPointer(index, details.globalPosition);
   }
 
   void _placeSelectedAt(Offset localPosition) {
@@ -448,10 +472,7 @@ class _GameScreenState extends State<GameScreen> {
   void _finishPieceDrag(int index, {Offset? pointerGlobal}) {
     if (_activeDragIndex != index) return;
     if (pointerGlobal != null) _dragPointerGlobal = pointerGlobal;
-    final render = boardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (render != null) {
-      _updateDragPreviewFromPointer(index, _dragPointerGlobal, render.size.width);
-    }
+    _updateDragPreviewFromPointer(index, _dragPointerGlobal);
     final row = previewRow;
     final col = previewCol;
     _clearPieceDrag();
@@ -523,8 +544,15 @@ class _GameScreenState extends State<GameScreen> {
                       ? const Color(0xFF1B1F2D)
                       : const Color(0xFFE5E8F2);
                 }
-                return AnimatedContainer(
-                  key: ValueKey('board-cell-${row * n + col}'),
+                final geometryKey = index == 0
+                    ? _boardGeometryKeys[0]
+                    : (index == 1
+                        ? _boardGeometryKeys[1]
+                        : (index == 8 ? _boardGeometryKeys[2] : null));
+                return KeyedSubtree(
+                  key: geometryKey,
+                  child: AnimatedContainer(
+                    key: ValueKey('board-cell-${row * n + col}'),
                   duration: const Duration(milliseconds: 100),
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
@@ -554,6 +582,7 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         )
                       : null,
+                  ),
                 );
               },
             ),
