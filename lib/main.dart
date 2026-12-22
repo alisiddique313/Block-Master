@@ -360,111 +360,73 @@ class _GameScreenState extends State<GameScreen> {
   ]));
 
   Widget _objectiveHud() => Container(
-    margin: const EdgeInsets.only(top: 10),
-    padding: const EdgeInsets.all(10),
+    margin: const EdgeInsets.only(top: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
     decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.white.withValues(alpha: .06)),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1C2B50), Color(0xFF101A32)]),
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: const Color(0xFF5276D8).withValues(alpha: .42)),
+      boxShadow: const [BoxShadow(color: Color(0x332D5BC6), blurRadius: 12, offset: Offset(0, 4))],
     ),
-    child: Row(
-      children: List.generate(3, (item) => Expanded(child: _objectiveCard(item))),
-    ),
+    child: Row(children: List.generate(3, (item) => Expanded(child: _objectiveCard(item)))),
   );
 
   Widget _objectiveCard(int item) {
     final count = collected[item].clamp(0, 5);
     final color = _collectibleColor(item);
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .17), color.withValues(alpha: .045)],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: .32)),
+        color: color.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .22)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _collectibleToken(item, 25),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(_collectibleName(item).toUpperCase(),
-              maxLines: 1,
-              style: TextStyle(fontSize: 8, letterSpacing: .7, color: color, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(height: 4),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-            child: Text('$count/5', key: ValueKey<int>(count),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: count / 5,
-              minHeight: 4,
-              backgroundColor: color.withValues(alpha: .15),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
-        ],
-      ),
+      child: Row(children: [
+        _collectibleToken(item, 27),
+        const SizedBox(width: 4),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_collectibleName(item).toUpperCase(), maxLines: 1, style: TextStyle(fontSize: 8, letterSpacing: .45, color: color, fontWeight: FontWeight.w900))),
+          const SizedBox(height: 2),
+          AnimatedSwitcher(duration: const Duration(milliseconds: 180), transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+            child: Text('$count/5', key: ValueKey<int>(count), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900))),
+          const SizedBox(height: 3),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: count / 5, minHeight: 3, backgroundColor: color.withValues(alpha: .15), valueColor: AlwaysStoppedAnimation<Color>(color))),
+        ])),
+      ]),
     );
   }
 
-  String _collectibleName(int item) => const ['Ruby', 'Diamond', 'Obsidian'][item];
+  String _collectibleName(int item) => const ['Ruby', 'Sapphire', 'Obsidian'][item];
 
   Color _collectibleColor(int item) => const [
-    Color(0xFFFF648D), Color(0xFF53DDF5), Color(0xFFADB7CC),
+    Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF),
   ][item];
 
   Widget _collectibleToken(int item, double size) {
-    final gradients = const [
-      [Color(0xFFFFA0B4), Color(0xFFE83E75), Color(0xFF7D1D52)],
-      [Color(0xFFE3FFFF), Color(0xFF53DDF5), Color(0xFF2877C9)],
-      [Color(0xFF7B8499), Color(0xFF30384D), Color(0xFF090D18)],
-    ];
-    return Container(
-      width: size * 1.18,
-      height: size * 1.18,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradients[item]),
-        borderRadius: BorderRadius.circular(size * .34),
-        border: Border.all(color: Colors.white.withValues(alpha: .68), width: 1),
-        boxShadow: [BoxShadow(color: _collectibleColor(item).withValues(alpha: .32), blurRadius: size * .35, offset: Offset(0, size * .09))],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.diamond_rounded, size: size * .82, color: item == 2 ? const Color(0xFFD7DCE8) : Colors.white),
-          Positioned(
-            top: size * .12,
-            left: size * .19,
-            child: Container(width: size * .15, height: size * .15,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
-          ),
-        ],
+    final glow = _collectibleColor(item);
+    return SizedBox(
+      width: size * 1.3,
+      height: size * 1.3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: glow.withValues(alpha: .32), blurRadius: size * .42, spreadRadius: 0.5)],
+        ),
+        child: CustomPaint(painter: _GemTokenPainter(item: item)),
       ),
     );
   }
 
   Widget _stats() => Container(
-    padding:const EdgeInsets.all(9),
+    padding:const EdgeInsets.symmetric(horizontal:7,vertical:5),
     decoration:BoxDecoration(color:const Color(0xFF121A2D),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFF5268A8).withValues(alpha:.35))),
     child:Row(children:[_stat('SCORE','$score',Icons.bolt_rounded,const Color(0xFF8F83FF)),const SizedBox(width:7),_stat('BEST','$best',Icons.emoji_events_rounded,const Color(0xFFFFC45C)),const SizedBox(width:7),_stat('COMBO','x$combo',Icons.local_fire_department_rounded,const Color(0xFFFF718F))]),
   );
   Widget _stat(String label,String value,IconData icon,Color color)=>Expanded(child:Container(
-    padding:const EdgeInsets.symmetric(vertical:8),
+    padding:const EdgeInsets.symmetric(vertical:5),
     decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[color.withValues(alpha:.13),color.withValues(alpha:.035)]),borderRadius:BorderRadius.circular(12),border:Border.all(color:color.withValues(alpha:.22))),
-    child:Column(children:[Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:12,color:color),const SizedBox(width:4),Text(label,style:TextStyle(fontSize:8,color:color,fontWeight:FontWeight.w900,letterSpacing:.65))]),const SizedBox(height:4),AnimatedSwitcher(duration:const Duration(milliseconds:180),child:Text(value,key:ValueKey(value),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
+    child:Column(children:[Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:12,color:color),const SizedBox(width:4),Text(label,style:TextStyle(fontSize:8,color:color,fontWeight:FontWeight.w900,letterSpacing:.65))]),const SizedBox(height:4),AnimatedSwitcher(duration:const Duration(milliseconds:180),child:Text(value,key:ValueKey(value),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900)))]),
   ));
 
   static const double _dragLift = 72;
@@ -1425,10 +1387,10 @@ class _GameScreenState extends State<GameScreen> {
       body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(14,8,14,10),child:Column(children:[
         _header(),
         if(tab==0)...[
-          const SizedBox(height:11),
+          const SizedBox(height:6),
           if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]) else if(daily)const Text('DAILY CHALLENGE',style:TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
-          const SizedBox(height:8),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:8)],const SizedBox(height:10),
-          Expanded(child:_board()),const SizedBox(height:9),_tray(),const SizedBox(height:9),_actions(),
+          const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
+          Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
         ] else Expanded(child:_page()),
       ]))),
       bottomNavigationBar:NavigationBar(height:66,backgroundColor:const Color(0xFF101729),indicatorColor:const Color(0xFF7768ED).withValues(alpha:.25),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
@@ -1441,6 +1403,58 @@ class _GameScreenState extends State<GameScreen> {
     return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(children:[content,if(paused||over)_overlay()]));
   }
 
+}
+
+class _GemTokenPainter extends CustomPainter {
+  const _GemTokenPainter({required this.item});
+  final int item;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final colors = const [
+      [Color(0xFFFFB0C2), Color(0xFFFF376D), Color(0xFF8C123F)],
+      [Color(0xFFE6FFFF), Color(0xFF42D8FF), Color(0xFF1262C7)],
+      [Color(0xFFDAD5FF), Color(0xFF625A8C), Color(0xFF17152B)],
+    ][item];
+    final points = item == 0
+      ? [Offset(w*.5,h*.04),Offset(w*.91,h*.31),Offset(w*.78,h*.76),Offset(w*.5,h*.98),Offset(w*.22,h*.76),Offset(w*.09,h*.31)]
+      : item == 1
+      ? [Offset(w*.12,h*.28),Offset(w*.32,h*.06),Offset(w*.68,h*.06),Offset(w*.88,h*.28),Offset(w*.5,h*.96)]
+      : [Offset(w*.28,h*.04),Offset(w*.74,h*.12),Offset(w*.98,h*.48),Offset(w*.76,h*.86),Offset(w*.35,h*.98),Offset(w*.04,h*.62)];
+    final path = Path()..moveTo(points.first.dx,points.first.dy);
+    for(final p in points.skip(1)) { path.lineTo(p.dx,p.dy); }
+    path.close();
+    final fill = Paint()..shader=LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:colors).createShader(Offset.zero & size);
+    canvas.drawPath(path,fill);
+    canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=1.5..color=Colors.white.withValues(alpha:.8));
+    final facet=Paint()..style=PaintingStyle.stroke..strokeWidth=1.1..color=Colors.white.withValues(alpha:.62);
+    if(item==0) {
+      canvas.drawLine(Offset(w*.5,h*.04),Offset(w*.5,h*.98),facet);
+      canvas.drawLine(Offset(w*.09,h*.31),Offset(w*.5,h*.47),facet);
+      canvas.drawLine(Offset(w*.91,h*.31),Offset(w*.5,h*.47),facet);
+      canvas.drawLine(Offset(w*.22,h*.76),Offset(w*.5,h*.47),facet);
+      canvas.drawLine(Offset(w*.78,h*.76),Offset(w*.5,h*.47),facet);
+    } else if(item==1) {
+      canvas.drawLine(Offset(w*.12,h*.28),Offset(w*.5,h*.96),facet);
+      canvas.drawLine(Offset(w*.88,h*.28),Offset(w*.5,h*.96),facet);
+      canvas.drawLine(Offset(w*.32,h*.06),Offset(w*.5,h*.42),facet);
+      canvas.drawLine(Offset(w*.68,h*.06),Offset(w*.5,h*.42),facet);
+      canvas.drawLine(Offset(w*.12,h*.28),Offset(w*.88,h*.28),facet);
+    } else {
+      canvas.drawLine(Offset(w*.28,h*.04),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.74,h*.12),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.98,h*.48),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.76,h*.86),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.35,h*.98),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.04,h*.62),Offset(w*.54,h*.48),facet);
+      canvas.drawLine(Offset(w*.28,h*.04),Offset(w*.35,h*.98),facet);
+    }
+    canvas.drawCircle(Offset(w*.31,h*.22),w*.055,Paint()..color=Colors.white.withValues(alpha:.9));
+  }
+
+  @override
+  bool shouldRepaint(covariant _GemTokenPainter oldDelegate) => oldDelegate.item != item;
 }
 
 class GridPainter extends CustomPainter{
