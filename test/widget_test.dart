@@ -45,6 +45,7 @@ void main() {
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
     expect(find.text('TOUCH & DRAG'), findsOneWidget);
+    expect(find.text('Drag a block onto the glowing board'), findsOneWidget);
     expect(find.byKey(const ValueKey('tray-piece-0')), findsOneWidget);
 
     final block = find.byKey(const ValueKey('tray-piece-0'));
