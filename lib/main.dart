@@ -24,7 +24,7 @@ class _BlockMasterAppState extends State<BlockMasterApp> {
     title: 'Block Master', debugShowCheckedModeBanner: false,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: palette[0]), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF2F3F9)),
-    darkTheme: ThemeData(brightness: Brightness.dark, colorScheme: ColorScheme.fromSeed(seedColor: palette[0], brightness: Brightness.dark), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF10121B)),
+    darkTheme: ThemeData(brightness: Brightness.dark, colorScheme: ColorScheme.fromSeed(seedColor: palette[0], brightness: Brightness.dark), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF39BDB1)),
     home: GameScreen(onTheme: () => setState(() => dark = !dark)),
   );
 }
@@ -523,6 +523,20 @@ class _GameScreenState extends State<GameScreen> {
           onTapUp: (details) => _placeSelectedAt(details.localPosition),
           child: Stack(
           children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF28736D),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: const Color(0xFF185B56), width: 3),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x33134A46), blurRadius: 12, offset: Offset(0, 5)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
