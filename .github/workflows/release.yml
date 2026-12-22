@@ -7,12 +7,17 @@ on:
       - "lib/**"
       - "android/**"
       - ".github/workflows/release.yml"
+  pull_request:
+    paths:
+      - "pubspec.yaml"
+      - "lib/**"
+      - "android/**"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   android-release:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +65,7 @@ jobs:
           version=$(sed -n '/^version:/s/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
