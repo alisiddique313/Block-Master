@@ -87,6 +87,9 @@ class _GameScreenState extends State<GameScreen> {
   Set<int> _clearingCells = {};
   Set<int> _justPlacedCells = {};
   int _placementAnimationId = 0;
+  int _celebrationId = 0;
+  String _celebrationLabel = '';
+  int _celebrationBonus = 0;
   int? _activeDragIndex;
   Offset _dragGrabOffset = Offset.zero;
   Offset _dragPointerGlobal = Offset.zero;
@@ -272,7 +275,11 @@ class _GameScreenState extends State<GameScreen> {
       }
       if (cleared > 0) {
         combo++;
-        score += cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
+        final bonus = cleared * 100 + (cleared > 1 ? cleared * 50 : 0) + (combo > 1 ? combo * 25 : 0);
+        score += bonus;
+        _celebrationBonus = bonus;
+        _celebrationLabel = combo >= 3 || cleared >= 3 ? 'FANTASTIC!' : (combo >= 2 || cleared >= 2 ? 'AMAZING!' : 'EXCELLENT!');
+        _celebrationId++;
         for (final r in rows) { for (var c=0;c<n;c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         for (final c in cols) { for (var r=0;r<n;r++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         _clearingCells = clearIndices;
@@ -289,6 +296,14 @@ class _GameScreenState extends State<GameScreen> {
     Future<void>.delayed(const Duration(milliseconds: 430), () {
       if (mounted) setState(() => _justPlacedCells.clear());
     });
+    if (cleared > 0) {
+      final activeCelebration = _celebrationId;
+      Future<void>.delayed(const Duration(milliseconds: 1100), () {
+        if (mounted && _celebrationId == activeCelebration) {
+          setState(() => _celebrationLabel = '');
+        }
+      });
+    }
     if (clearIndices.isNotEmpty) {
       Future<void>.delayed(const Duration(milliseconds: 420), () {
         if (mounted) setState(() => _clearingCells.clear());
@@ -656,6 +671,38 @@ class _GameScreenState extends State<GameScreen> {
                 return KeyedSubtree(key: geometryKey, child: animatedCell);
               },
             ),
+            if (_celebrationLabel.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('combo-celebration-$_celebrationId'),
+                      tween: Tween<double>(begin: .55, end: 1),
+                      duration: const Duration(milliseconds: 760),
+                      curve: Curves.elasticOut,
+                      builder: (context, scale, child) => Opacity(
+                        opacity: (scale * 1.15).clamp(0.0, 1.0),
+                        child: Transform.scale(scale: scale, child: child),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFF4B3BCB), Color(0xFF9B54E8)]),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white.withValues(alpha: .75), width: 1.5),
+                          boxShadow: const [BoxShadow(color: Color(0x995F45E8), blurRadius: 28, spreadRadius: 3)],
+                        ),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.bolt_rounded, color: Color(0xFFFFE27A), size: 32),
+                          Text(_celebrationLabel, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                          const SizedBox(height: 3),
+                          Text('+${_celebrationBonus}', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 16, fontWeight: FontWeight.w900)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (previewRows.isNotEmpty || previewCols.isNotEmpty)
               Positioned(
                 top: 8,
