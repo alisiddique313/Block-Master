@@ -607,6 +607,23 @@ class _GameScreenState extends State<GameScreen> {
                               : const Color(0xFFD0D5E3)),
                       width: isClearPreview ? 1.5 : .6,
                     ),
+                    boxShadow: value >= 0
+                        ? [
+                            BoxShadow(
+                              color: palette[value].withValues(alpha: .24),
+                              blurRadius: 5,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : (isPreview
+                            ? [
+                                BoxShadow(
+                                  color: palette[colors[previewIndex!]]
+                                      .withValues(alpha: .16),
+                                  blurRadius: 4,
+                                ),
+                              ]
+                            : const []),
                   ),
                   child: item >= 0 && value >= 0
                       ? Center(
