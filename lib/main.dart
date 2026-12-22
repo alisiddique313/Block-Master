@@ -1194,64 +1194,185 @@ class _GameScreenState extends State<GameScreen> {
   void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
-    body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _header(), const SizedBox(height: 36),
-      Center(child: Container(width: 92, height: 92, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF8178FF), Color(0xFF554BDA)]), borderRadius: BorderRadius.circular(28)), child: const Icon(Icons.grid_view_rounded, size: 52, color: Colors.white))),
-      const SizedBox(height: 22),
-      const Text('BLOCK MASTER', textAlign: TextAlign.center, style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-      const SizedBox(height: 8),
-      Text('A little puzzle. A lot of satisfaction.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
-      const SizedBox(height: 34),
-      _modeCard('ADVENTURE', 'Explore worlds, beat levels and unlock new challenges.', Icons.explore_rounded, palette[0], 'LEVELS & MISSIONS', () => setState(() => choosingLevels = true)),
-      const SizedBox(height: 14),
-      _modeCard('CLASSIC', 'No time limit. Keep placing blocks and chase your best score.', Icons.all_inclusive_rounded, palette[2], 'ENDLESS PUZZLE', () => _restart()),
-      const SizedBox(height: 22),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.emoji_events, size: 17, color: palette[1]), const SizedBox(width: 7), Text('PERSONAL BEST  $best', style: TextStyle(color: muted, fontWeight: FontWeight.bold, fontSize: 12))]),
-    ]))),
+    body: SafeArea(child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _header(),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF29245F), Color(0xFF171B35), Color(0xFF111522)]),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFF8C7CFF).withValues(alpha: .45)),
+            boxShadow: const [BoxShadow(color: Color(0x553E32B8), blurRadius: 28, offset: Offset(0, 12))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 48, height: 48,
+                decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF9A8CFF), Color(0xFF5545D8)]), borderRadius: BorderRadius.circular(15)),
+                child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 28)),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('BLOCK MASTER', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                Text('JEWEL QUEST • PUZZLE ADVENTURE', style: TextStyle(color: Color(0xFFB8B0FF), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.05)),
+              ])),
+            ]),
+            const SizedBox(height: 22),
+            const Text('BUILD YOUR\nGEM LEGEND', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.08, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            const SizedBox(height: 8),
+            const Text('Place blocks, clear lines and uncover rare relics.', style: TextStyle(color: Color(0xFFC4C7DC), fontSize: 12, height: 1.45)),
+            const SizedBox(height: 18),
+            Row(children: [
+              _collectibleToken(0, 27), const SizedBox(width: 10),
+              _collectibleToken(1, 27), const SizedBox(width: 10),
+              _collectibleToken(2, 27), const Spacer(),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                const Text('PERSONAL BEST', style: TextStyle(color: Color(0xFFAEB2CC), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                Text('$best', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              ]),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 24),
+        Row(children: [
+          const Text('CHOOSE YOUR MODE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          const Spacer(),
+          Text('2 WAYS TO PLAY', style: TextStyle(fontSize: 9, color: muted, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 12),
+        _modeCard('ADVENTURE', 'Explore levels, collect rare relics and unlock new challenges.', Icons.explore_rounded, const Color(0xFF9B83FF), 'LEVELS & MISSIONS', 'START JOURNEY', () => setState(() => choosingLevels = true)),
+        const SizedBox(height: 12),
+        _modeCard('CLASSIC', 'Relax, clear lines and beat your personal best score.', Icons.all_inclusive_rounded, const Color(0xFF42D7B2), 'ENDLESS PUZZLE', 'PLAY CLASSIC', () => _restart()),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .06))),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            _featureTag(Icons.wifi_off_rounded, 'OFFLINE'),
+            _featureTag(Icons.hourglass_empty_rounded, 'NO TIMER'),
+            _featureTag(Icons.grid_4x4_rounded, '8 × 8 GRID'),
+          ]),
+        ),
+      ]),
+    )),
   );
 
-  Widget _modeCard(String title, String subtitle, IconData icon, Color color, String tag, VoidCallback onTap) =>
-    Material(color: panel, borderRadius: BorderRadius.circular(22), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(22), child: Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: color.withValues(alpha: .32))),
-      child: Row(children: [
-        Container(width: 58, height: 58, decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: color, size: 31)),
-        const SizedBox(width: 16),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tag, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-          const SizedBox(height: 5), Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: muted, fontSize: 12, height: 1.35)),
-        ])),
-        Icon(Icons.arrow_forward_ios_rounded, size: 17, color: color),
-      ]),
-    )));
+  Widget _featureTag(IconData icon, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, size: 13, color: const Color(0xFF9B8CFF)),
+    const SizedBox(width: 5),
+    Text(label, style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .5)),
+  ]);
+
+  Widget _modeCard(String title, String subtitle, IconData icon, Color color, String tag, String action, VoidCallback onTap) =>
+    Material(color: panel, borderRadius: BorderRadius.circular(22), child: InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .15), panel]),
+          border: Border.all(color: color.withValues(alpha: .35)),
+        ),
+        child: Row(children: [
+          Container(width: 56, height: 56,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .95), color.withValues(alpha: .55)]),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 13, offset: const Offset(0, 5))],
+            ),
+            child: Icon(icon, color: Colors.white, size: 29)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tag, style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            const SizedBox(height: 4),
+            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: TextStyle(color: muted, fontSize: 11, height: 1.3)),
+            const SizedBox(height: 9),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(action, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
+              const SizedBox(width: 5), Icon(Icons.arrow_forward_rounded, size: 13, color: color),
+            ]),
+          ])),
+        ]),
+      ),
+    ));
 
   Widget _levelsPage() => Scaffold(
-    body: SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back)), const Text('ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 1))]),
-      Text('Choose your next challenge', style: TextStyle(color: muted)),
-      const SizedBox(height: 18),
-      Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)), child: Row(children: [
-        Icon(Icons.flag_rounded, color: palette[1], size: 27), const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('YOUR JOURNEY', style: TextStyle(fontWeight: FontWeight.w900)), Text('Level $unlockedLevel unlocked • ${completedLevels.length} completed • $adventureRewards rewards', style: TextStyle(color: muted, fontSize: 12))])),
-      ])),
-      const SizedBox(height: 18),
-      Expanded(child: GridView.builder(itemCount: 30, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 12, mainAxisSpacing: 12), itemBuilder: (context, index) {
-        final number = index + 1;
-        final locked = number > unlockedLevel;
-        final complete = completedLevels.contains(number);
-        final tint = locked ? muted : (complete ? palette[2] : palette[0]);
-        return Material(color: tint.withValues(alpha: locked ? .07 : .15), borderRadius: BorderRadius.circular(17), child: InkWell(
-          onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
-          borderRadius: BorderRadius.circular(17),
-          child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: tint.withValues(alpha: .45))), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(locked ? Icons.lock_rounded : (complete ? Icons.check_circle_rounded : Icons.play_circle_fill_rounded), color: tint, size: 23),
-            const SizedBox(height: 5), Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : null)),
-            Text(complete ? 'DONE' : (locked ? 'LOCKED' : 'PLAY'), style: TextStyle(fontSize: 8, color: muted, fontWeight: FontWeight.bold)),
-          ])),
-        ));
-      })),
-    ]))),
+    body: SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back_rounded)),
+          const Expanded(child: Text('GEM ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: .8))),
+          Text('LEVELS', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF29245F), Color(0xFF171B35)]),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFF8C7CFF).withValues(alpha: .38)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('YOUR JOURNEY', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                SizedBox(height: 4),
+                Text('Every level reveals a new relic.', style: TextStyle(color: Color(0xFFC4C7DC), fontSize: 10)),
+              ])),
+              _collectibleToken(2, 27), const SizedBox(width: 8), _collectibleToken(1, 27),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Text('LEVEL $unlockedLevel UNLOCKED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
+              const Spacer(),
+              Text('$completedLevels.length COMPLETED', style: const TextStyle(color: Color(0xFFE1DCFF), fontSize: 9, fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 7),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+              value: (completedLevels.length / 30).clamp(0.0, 1.0), minHeight: 6,
+              backgroundColor: Colors.white.withValues(alpha: .12),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF8DDBCB)),
+            )),
+            const SizedBox(height: 7),
+            Text('$adventureRewards relic rewards earned', style: const TextStyle(color: Color(0xFFB8B0FF), fontSize: 9, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        Row(children: [
+          const Text('SELECT A LEVEL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8)),
+          const Spacer(), Text('30 LEVELS', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 10),
+        Expanded(child: GridView.builder(
+          itemCount: 30,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          itemBuilder: (context, index) {
+            final number = index + 1;
+            final locked = number > unlockedLevel;
+            final complete = completedLevels.contains(number);
+            final tint = locked ? muted : (complete ? const Color(0xFF42D7B2) : const Color(0xFF9B83FF));
+            return Material(color: tint.withValues(alpha: locked ? .055 : .13), borderRadius: BorderRadius.circular(17), child: InkWell(
+              onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
+              borderRadius: BorderRadius.circular(17),
+              child: Container(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: tint.withValues(alpha: .38))),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(locked ? Icons.lock_rounded : (complete ? Icons.verified_rounded : Icons.diamond_rounded), color: tint, size: 21),
+                  const SizedBox(height: 4),
+                  Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : null, fontSize: 15)),
+                  Text(complete ? 'CLEARED' : (locked ? 'LOCKED' : 'PLAY'), style: TextStyle(fontSize: 7, color: tint, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                ]),
+              ),
+            ));
+          },
+        )),
+      ]),
+    )),
   );
 
   @override
