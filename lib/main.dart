@@ -88,6 +88,7 @@ class _GameScreenState extends State<GameScreen> {
   int _celebrationId = 0;
   String _celebrationLabel = '';
   int _celebrationBonus = 0;
+  bool _hasPlacedAnyBlock = false;
   int? _activeDragIndex;
   Offset _dragGrabOffset = Offset.zero;
   Offset _dragPointerGlobal = Offset.zero;
@@ -212,7 +213,7 @@ class _GameScreenState extends State<GameScreen> {
       board = List.generate(n, (_) => List.filled(n, -1)); score = 0; combo = 0;
       paused = false; over = false; daily = challenge; adventure = adventureMode; level = adventureLevel;
       dailyTarget = challenge ? 1200 + (DateTime.now().day % 5) * 200 : (300 + adventureLevel * 150);
-      started = true; choosingLevels = false; selected = null; _newPieces(); tab = 0;
+      started = true; choosingLevels = false; selected = null; _hasPlacedAnyBlock = false; _newPieces(); tab = 0;
       previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear();
       if (adventureMode) _setupCollectibles();
       else { collectibles = List.generate(n, (_) => List.filled(n, -1)); collected.setAll(0, [0, 0, 0]); }
@@ -278,6 +279,7 @@ class _GameScreenState extends State<GameScreen> {
         _clearingCells = clearIndices;
       } else { combo = 0; _clearingCells.clear(); }
       _justPlacedCells = placedIndices;
+      _hasPlacedAnyBlock = true;
       _placementAnimationId++;
       pieces[index] = [];
       pieceItems[index] = [];
@@ -626,11 +628,11 @@ class _GameScreenState extends State<GameScreen> {
               child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF28736D),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: const Color(0xFF185B56), width: 3),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF263D70), Color(0xFF101A35), Color(0xFF080E20)]),
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: const Color(0xFF6279C7), width: 2.5),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x33134A46), blurRadius: 12, offset: Offset(0, 5)),
+                      BoxShadow(color: Color(0x883D65D8), blurRadius: 22, offset: Offset(0, 8)),
                     ],
                   ),
                 ),
@@ -713,6 +715,14 @@ class _GameScreenState extends State<GameScreen> {
                               ]
                             : const [])),
                   ),
+                  foregroundDecoration: value >= 0 && !_clearingCells.contains(index)
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Colors.white.withValues(alpha: .28), Colors.transparent, Colors.black.withValues(alpha: .16)],
+                            stops: const [0, .42, 1]),
+                        )
+                      : null,
                   child: _clearingCells.contains(index)
                       ? TweenAnimationBuilder<double>(
                           key: ValueKey('blast-cell-$_placementAnimationId-$index'),
@@ -772,9 +782,10 @@ class _GameScreenState extends State<GameScreen> {
                         ),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.bolt_rounded, color: Color(0xFFFFE27A), size: 32),
-                          Text(_celebrationLabel, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                          Text('COMBO  x$combo', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                          Text(_celebrationLabel, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.2, shadows: [Shadow(color: Color(0xAA130B52), blurRadius: 8, offset: Offset(0, 2))])),
                           const SizedBox(height: 3),
-                          Text('+$_celebrationBonus', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 16, fontWeight: FontWeight.w900)),
+                          Text('+$_celebrationBonus', style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 19, fontWeight: FontWeight.w900)),
                         ]),
                       ),
                     ),
@@ -823,6 +834,16 @@ class _GameScreenState extends State<GameScreen> {
             Text('TOUCH & DRAG', style: TextStyle(color: muted, fontSize: 9)),
           ],
         ),
+        if (!_hasPlacedAnyBlock) ...[
+          const SizedBox(height: 7),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.touch_app_rounded, color: Color(0xFFFFC45C), size: 20),
+            const SizedBox(width: 7),
+            Text('Drag a block onto the glowing board', style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 4),
+            const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFFFC45C), size: 16),
+          ]),
+        ],
         const SizedBox(height: 10),
         Row(
           children: List.generate(
@@ -978,13 +999,15 @@ class _GameScreenState extends State<GameScreen> {
                 margin: const EdgeInsets.all(24),
                 padding: const EdgeInsets.all(23),
                 decoration: BoxDecoration(
-                  color: panel,
+                  gradient: adventureVictory
+                      ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8C542C), Color(0xFF633719), Color(0xFF3D2118)])
+                      : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [panel, const Color(0xFF171B2C)]),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: adventureVictory
-                        ? const Color(0xFFFFC45C)
+                        ? const Color(0xFFFFD779)
                         : palette[0].withValues(alpha: .45),
-                    width: adventureVictory ? 2 : 1,
+                    width: adventureVictory ? 3 : 1,
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -1034,7 +1057,20 @@ class _GameScreenState extends State<GameScreen> {
                       Text('Amazing work! Your next challenge is unlocked.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: muted, fontSize: 12)),
-                      const SizedBox(height: 19),
+                      const SizedBox(height: 15),
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        for (var star = 0; star < 3; star++) Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: .1, end: 1),
+                            duration: Duration(milliseconds: 500 + star * 180),
+                            curve: Curves.elasticOut,
+                            builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+                            child: const Icon(Icons.star_rounded, color: Color(0xFFFFD45F), size: 43, shadows: [Shadow(color: Color(0xAAFFB52E), blurRadius: 13)]),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
