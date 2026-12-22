@@ -85,6 +85,8 @@ class _GameScreenState extends State<GameScreen> {
   Set<int> previewRows = {};
   Set<int> previewCols = {};
   Set<int> _clearingCells = {};
+  Set<int> _justPlacedCells = {};
+  int _placementAnimationId = 0;
   int? _activeDragIndex;
   Offset _dragGrabOffset = Offset.zero;
   Offset _dragPointerGlobal = Offset.zero;
@@ -237,10 +239,12 @@ class _GameScreenState extends State<GameScreen> {
     if (!_fits(shape,row,col)) return;
     var foundStars = 0, foundPink = 0, foundBlue = 0, cleared = 0;
     final clearIndices = <int>{};
+    final placedIndices = <int>{};
     setState(() {
       for (var cell = 0; cell < shape.length; cell++) {
         final p = shape[cell];
         board[row+p.y][col+p.x] = colors[index];
+        placedIndices.add((row + p.y) * n + col + p.x);
         collectibles[row+p.y][col+p.x] =
             cell < pieceItems[index].length ? pieceItems[index][cell] : -1;
       }
@@ -273,6 +277,8 @@ class _GameScreenState extends State<GameScreen> {
         for (final c in cols) { for (var r=0;r<n;r++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         _clearingCells = clearIndices;
       } else { combo = 0; _clearingCells.clear(); }
+      _justPlacedCells = placedIndices;
+      _placementAnimationId++;
       pieces[index] = [];
       pieceItems[index] = [];
       selected = null;
@@ -280,8 +286,11 @@ class _GameScreenState extends State<GameScreen> {
       if (score > best) { best = score; prefs?.setInt('best',best); }
       if ((adventure && _objectivesComplete) || (daily && score >= dailyTarget) || !_hasMove()) _finish();
     });
+    Future<void>.delayed(const Duration(milliseconds: 430), () {
+      if (mounted) setState(() => _justPlacedCells.clear());
+    });
     if (clearIndices.isNotEmpty) {
-      Future<void>.delayed(const Duration(milliseconds: 260), () {
+      Future<void>.delayed(const Duration(milliseconds: 420), () {
         if (mounted) setState(() => _clearingCells.clear());
       });
     }
@@ -590,9 +599,7 @@ class _GameScreenState extends State<GameScreen> {
                     : (index == 1
                         ? _boardGeometryKeys[1]
                         : (index == 8 ? _boardGeometryKeys[2] : null));
-                return KeyedSubtree(
-                  key: geometryKey,
-                  child: AnimatedContainer(
+                final cellWidget = AnimatedContainer(
                     key: ValueKey('board-cell-${row * n + col}'),
                   duration: const Duration(milliseconds: 100),
                   curve: Curves.easeOut,
@@ -634,8 +641,19 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         )
                       : null,
-                  ),
-                );
+                  );
+                final animatedCell = _justPlacedCells.contains(index)
+                    ? TweenAnimationBuilder<double>(
+                        key: ValueKey('placed-cell-$_placementAnimationId-$index'),
+                        tween: Tween<double>(begin: .55, end: 1),
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.elasticOut,
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: cellWidget,
+                      )
+                    : cellWidget;
+                return KeyedSubtree(key: geometryKey, child: animatedCell);
               },
             ),
             if (previewRows.isNotEmpty || previewCols.isNotEmpty)
