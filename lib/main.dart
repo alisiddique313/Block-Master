@@ -1334,7 +1334,7 @@ class _GameScreenState extends State<GameScreen> {
             ]),
             const SizedBox(height: 7),
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
-              value: (completedLevels.length / 30).clamp(0.0, 1.0), minHeight: 6,
+              value: (completedLevels.length / 30).clamp(0.0, 1.0).toDouble(), minHeight: 6,
               backgroundColor: Colors.white.withValues(alpha: .12),
               valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF8DDBCB)),
             )),
