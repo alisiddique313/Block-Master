@@ -80,8 +80,6 @@ class _GameScreenState extends State<GameScreen> {
   bool musicEnabled = true;
   final AudioPlayer _musicPlayer = AudioPlayer();
   final AudioPlayer _effectsPlayer = AudioPlayer();
-  final AudioPlayer _collectPlayer = AudioPlayer();
-  final AudioPlayer _victoryPlayer = AudioPlayer();
   Set<int> previewRows = {};
   Set<int> previewCols = {};
   Set<int> _clearingCells = {};
@@ -124,8 +122,6 @@ class _GameScreenState extends State<GameScreen> {
       await _musicPlayer.setReleaseMode(ReleaseMode.loop);
       await _musicPlayer.setVolume(0.18);
       await _effectsPlayer.setVolume(0.82);
-      await _collectPlayer.setVolume(0.82);
-      await _victoryPlayer.setVolume(0.82);
       if (musicEnabled) { await _musicPlayer.play(AssetSource('audio/music.wav')); }
     } catch (_) {
       // Audio plugins may be unavailable in widget tests or on unsupported devices.
@@ -141,8 +137,7 @@ class _GameScreenState extends State<GameScreen> {
   void _beep() { if (effectsEnabled) _playEffect('block.wav'); HapticFeedback.selectionClick(); }
   Future<void> _playEffect(String file) async {
     if (!effectsEnabled) return;
-    final player = file == 'collect.wav' ? _collectPlayer : (file == 'victory.wav' ? _victoryPlayer : _effectsPlayer);
-    try { await player.stop(); await player.play(AssetSource('audio/$file')); } catch (_) { }
+    try { await _effectsPlayer.stop(); await _effectsPlayer.play(AssetSource('audio/$file')); } catch (_) { }
   }
   Future<void> _setMusic(bool enabled) async {
     musicEnabled = enabled;
@@ -182,7 +177,7 @@ class _GameScreenState extends State<GameScreen> {
         child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('AUDIO SETTINGS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
           SwitchListTile(title: const Text('Background music'), subtitle: const Text('Relaxing loop during gameplay'), value: musicEnabled, onChanged: (v) { _setMusic(v); refresh(() {}); }),
-          SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block, blast, collection and victory sounds'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
+          SwitchListTile(title: const Text('Sound effects'), subtitle: const Text('Block placement and line-clear effects'), value: effectsEnabled, onChanged: (v) { setState(() { effectsEnabled = v; }); prefs?.setBool('effectsEnabled', v); refresh(() {}); }),
           SwitchListTile(title: const Text('Voice announcements'), subtitle: const Text('Excellent, Amazing, Fantastic and level calls'), value: voiceEnabled, onChanged: (v) { setState(() { voiceEnabled = v; }); prefs?.setBool('voiceEnabled', v); if (!v) { try { tts.stop(); } catch (_) {} } refresh(() {}); }),
         ])),
       )),
@@ -311,11 +306,9 @@ class _GameScreenState extends State<GameScreen> {
       });
     }
     _beep();
+    // Collectible pickups are intentionally silent: counters and visual feedback
+    // communicate progress without collection sounds or spoken callouts.
     final announcements = <String>[];
-    if (foundStars + foundPink + foundBlue > 0) _playEffect('collect.wav');
-    if (foundStars > 0) announcements.add(foundStars == 1 ? 'Star collected!' : '$foundStars stars collected!');
-    if (foundPink > 0) announcements.add(foundPink == 1 ? 'Pink gem collected!' : '$foundPink pink gems collected!');
-    if (foundBlue > 0) announcements.add(foundBlue == 1 ? 'Blue diamond collected!' : '$foundBlue blue diamonds collected!');
     if (cleared > 0) {
       _playBlast();
       announcements.add('Boom!');
@@ -323,7 +316,7 @@ class _GameScreenState extends State<GameScreen> {
       else if (combo >= 2 || cleared >= 2) announcements.add('Amazing!');
       else announcements.add('Excellent!');
     }
-    if (adventure && _objectivesComplete) { _playEffect('victory.wav'); announcements.add('Level complete!'); }
+    // Level completion remains visual-only; no victory sound or voice announcement.
     if (announcements.isNotEmpty) _say(announcements.join(' '));
   }
   void _finish() {
@@ -357,29 +350,101 @@ class _GameScreenState extends State<GameScreen> {
   ]);
   Widget _objectiveHud() => Container(
     margin: const EdgeInsets.only(top: 10),
-    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16)),
-    child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-      _objective(Icons.star_rounded, const Color(0xFFFFC83D), collected[0]),
-      _objective(Icons.diamond_rounded, const Color(0xFFFF72D2), collected[1]),
-      _objective(Icons.diamond_outlined, const Color(0xFF50D7F5), collected[2]),
-    ]),
-  );
-  Widget _objective(IconData icon, Color color, int count) => Row(children: [
-    Icon(icon, color: color, size: 24), const SizedBox(width: 5),
-    AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      switchInCurve: Curves.easeOutBack,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) =>
-          ScaleTransition(scale: animation, child: child),
-      child: Text(
-        '$count/5',
-        key: ValueKey<int>(count),
-        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-      ),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: panel,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.white.withValues(alpha: .06)),
     ),
-  ]);
+    child: Row(
+      children: List.generate(3, (item) => Expanded(child: _objectiveCard(item))),
+    ),
+  );
+
+  Widget _objectiveCard(int item) {
+    final count = collected[item].clamp(0, 5);
+    final color = _collectibleColor(item);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: .17), color.withValues(alpha: .045)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: .32)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _collectibleToken(item, 25),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_collectibleName(item).toUpperCase(),
+              maxLines: 1,
+              style: TextStyle(fontSize: 8, letterSpacing: .7, color: color, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 4),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+            child: Text('$count/5', key: ValueKey<int>(count),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: count / 5,
+              minHeight: 4,
+              backgroundColor: color.withValues(alpha: .15),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _collectibleName(int item) => const ['Ruby', 'Diamond', 'Obsidian'][item];
+
+  Color _collectibleColor(int item) => const [
+    Color(0xFFFF648D), Color(0xFF53DDF5), Color(0xFFADB7CC),
+  ][item];
+
+  Widget _collectibleToken(int item, double size) {
+    final gradients = const [
+      [Color(0xFFFFA0B4), Color(0xFFE83E75), Color(0xFF7D1D52)],
+      [Color(0xFFE3FFFF), Color(0xFF53DDF5), Color(0xFF2877C9)],
+      [Color(0xFF7B8499), Color(0xFF30384D), Color(0xFF090D18)],
+    ];
+    return Container(
+      width: size * 1.18,
+      height: size * 1.18,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradients[item]),
+        borderRadius: BorderRadius.circular(size * .34),
+        border: Border.all(color: Colors.white.withValues(alpha: .68), width: 1),
+        boxShadow: [BoxShadow(color: _collectibleColor(item).withValues(alpha: .32), blurRadius: size * .35, offset: Offset(0, size * .09))],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.diamond_rounded, size: size * .82, color: item == 2 ? const Color(0xFFD7DCE8) : Colors.white),
+          Positioned(
+            top: size * .12,
+            left: size * .19,
+            child: Container(width: size * .15, height: size * .15,
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _stats() => Row(children:[
     _stat('SCORE','$score',Icons.bolt,palette[0]),const SizedBox(width:8),
     _stat('BEST','$best',Icons.emoji_events,palette[1]),const SizedBox(width:8),
@@ -827,11 +892,6 @@ class _GameScreenState extends State<GameScreen> {
     double size, {
     required Key animationKey,
   }) {
-    final color = item == 0
-        ? const Color(0xFFFFC83D)
-        : (item == 1 ? const Color(0xFFFF72D2) : const Color(0xFF50D7F5));
-    final icon = item == 0 ? Icons.star_rounded : Icons.diamond_rounded;
-
     return TweenAnimationBuilder<double>(
       key: animationKey,
       tween: Tween<double>(begin: .35, end: 1),
@@ -839,18 +899,7 @@ class _GameScreenState extends State<GameScreen> {
       curve: Curves.elasticOut,
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: const Color(0xFF263C42).withValues(alpha: .88),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: Colors.white.withValues(alpha: .7), width: 1),
-          boxShadow: const [
-            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
-          ],
-        ),
-        child: Icon(icon, size: size, color: color),
-      ),
+      child: _collectibleToken(item, size),
     );
   }
 
@@ -992,12 +1041,9 @@ class _GameScreenState extends State<GameScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _victoryMedal(Icons.star_rounded,
-                              const Color(0xFFFFC83D), '5 / 5'),
-                          _victoryMedal(Icons.diamond_rounded,
-                              const Color(0xFFFF72D2), '5 / 5'),
-                          _victoryMedal(Icons.diamond_outlined,
-                              const Color(0xFF50D7F5), '5 / 5'),
+                          _victoryMedal(0, collected[0]),
+                          _victoryMedal(1, collected[1]),
+                          _victoryMedal(2, collected[2]),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -1043,7 +1089,7 @@ class _GameScreenState extends State<GameScreen> {
                       Text(
                         over
                             ? (adventure
-                                ? 'Stars ${collected[0]}/5 • Gems ${collected[1]}/5 • Diamonds ${collected[2]}/5'
+                                ? 'Ruby ${collected[0]}/5 • Diamond ${collected[1]}/5 • Obsidian ${collected[2]}/5'
                                 : 'Your score: $score')
                             : 'Your board is waiting.',
                         textAlign: TextAlign.center,
@@ -1130,27 +1176,25 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _victoryMedal(IconData icon, Color color, String value) =>
+  Widget _victoryMedal(int item, int count) =>
       TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: .2, end: 1),
         duration: const Duration(milliseconds: 720),
         curve: Curves.elasticOut,
-        builder: (context, scale, child) =>
-            Transform.scale(scale: scale, child: child),
+        builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 29),
-            const SizedBox(height: 4),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w900)),
+            _collectibleToken(item, 27),
+            const SizedBox(height: 5),
+            Text('${_collectibleName(item)}  $count/5',
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
           ],
         ),
       );
 
 
   @override
-  void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); _collectPlayer.dispose().catchError((_) {}); _victoryPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
+  void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
   Widget _homePage() => Scaffold(
     body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
