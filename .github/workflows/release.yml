@@ -7,12 +7,17 @@ on:
       - "lib/**"
       - "android/**"
       - ".github/workflows/release.yml"
+  pull_request:
+    paths:
+      - "pubspec.yaml"
+      - "lib/**"
+      - "android/**"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   android-release:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +39,23 @@ jobs:
           content = manifest.read_text()
           manifest.write_text(re.sub(r'android:label="[^"]+"', 'android:label="Block Master"', content))
           PY
-      - run: flutter build apk --release
+      - name: Build release APK with dependency retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            echo "Release build attempt $attempt of 4"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "APK build failed after 4 attempts."
+              exit 1
+            fi
+            delay=$((30 * (2 ** (attempt - 1))))
+            echo "Build failed; waiting ${delay}s before retrying (temporary repository/network errors may clear)."
+            sleep "$delay"
+          done
       - name: Rename APK for download
         run: cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/block master.apk"
       - name: Read version
@@ -44,6 +65,7 @@ jobs:
           version=$(sed -n '/^version:/s/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
