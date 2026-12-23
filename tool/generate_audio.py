@@ -52,4 +52,6 @@ noise = [random.uniform(-1, 1) * math.exp(-17 * i / RATE) * 0.28 for i in range(
 write("blast.wav", mix(noise, tone(105, 0.38, 0.38, 7, -180)))
 write("collect.wav", mix(tone(880, 0.12, 0.22, 8), [0.0] * int(RATE * 0.10) + tone(1174.66, 0.16, 0.2, 9)))
 write("victory.wav", mix(tone(523.25, 0.24, 0.2, 3), [0.0] * int(RATE * 0.16) + tone(659.25, 0.24, 0.2, 3), [0.0] * int(RATE * 0.32) + tone(783.99, 0.48, 0.2, 2)))
-print("Generated Block Master music and 4 sound effects.")
+write("combo.wav", mix(tone(392.00, 0.16, 0.22, 5), [0.0] * int(RATE * 0.08) + tone(523.25, 0.18, 0.22, 5), [0.0] * int(RATE * 0.16) + tone(659.25, 0.22, 0.2, 4)))
+write("gameover.wav", mix(tone(196.00, 0.28, 0.24, 3, -40), [0.0] * int(RATE * 0.12) + tone(146.83, 0.36, 0.22, 2.4, -30)))
+print("Generated Block Master music and sound effects.")

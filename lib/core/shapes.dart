@@ -1,0 +1,62 @@
+import 'dart:math' as math;
+
+/// Classic block-puzzle pieces covering 1–5 cells.
+const pieceShapes = <List<math.Point<int>>>[
+  [math.Point(0, 0)],
+  [math.Point(0, 0), math.Point(1, 0)],
+  [math.Point(0, 0), math.Point(0, 1)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(2, 0)],
+  [math.Point(0, 0), math.Point(0, 1), math.Point(0, 2)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(0, 1)],
+  [math.Point(0, 0), math.Point(0, 1), math.Point(1, 1)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(2, 0), math.Point(3, 0)],
+  [math.Point(0, 0), math.Point(0, 1), math.Point(0, 2), math.Point(0, 3)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(0, 1), math.Point(1, 1)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(2, 0), math.Point(1, 1)],
+  [math.Point(1, 0), math.Point(0, 1), math.Point(1, 1), math.Point(2, 1)],
+  [math.Point(0, 0), math.Point(0, 1), math.Point(1, 1), math.Point(2, 1)],
+  [math.Point(0, 0), math.Point(1, 0), math.Point(1, 1), math.Point(2, 1)],
+  [math.Point(1, 0), math.Point(2, 0), math.Point(0, 1), math.Point(1, 1)],
+  [
+    math.Point(0, 0),
+    math.Point(1, 0),
+    math.Point(2, 0),
+    math.Point(0, 1),
+    math.Point(1, 1),
+  ],
+  [
+    math.Point(0, 0),
+    math.Point(1, 0),
+    math.Point(2, 0),
+    math.Point(1, 1),
+    math.Point(1, 2),
+  ],
+  [
+    math.Point(0, 0),
+    math.Point(0, 1),
+    math.Point(0, 2),
+    math.Point(1, 2),
+    math.Point(2, 2),
+  ],
+  [
+    math.Point(2, 0),
+    math.Point(0, 1),
+    math.Point(1, 1),
+    math.Point(2, 1),
+    math.Point(0, 2),
+  ],
+  [
+    math.Point(0, 0),
+    math.Point(1, 0),
+    math.Point(1, 1),
+    math.Point(1, 2),
+    math.Point(2, 2),
+  ],
+  [
+    math.Point(1, 0),
+    math.Point(0, 1),
+    math.Point(1, 1),
+    math.Point(1, 2),
+    math.Point(2, 2),
+  ],
+];

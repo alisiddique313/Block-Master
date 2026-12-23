@@ -8,7 +8,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('opens directly on Adventure and Classic mode selection', (tester) async {
+  testWidgets('opens directly on Adventure and Classic mode selection',
+      (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
 
@@ -30,7 +31,8 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
-  testWidgets('Classic mode starts the puzzle and pause overlay resumes', (tester) async {
+  testWidgets('Classic mode starts the puzzle and pause overlay resumes',
+      (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
 
@@ -44,23 +46,28 @@ void main() {
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
-    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
+    expect(
+        find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == 'NavigationBar'),
+        findsNothing);
     expect(find.text('TOUCH & DRAG'), findsOneWidget);
     expect(find.text('Drag a block onto the glowing board'), findsOneWidget);
     expect(find.byKey(const ValueKey('tray-piece-0')), findsOneWidget);
 
     final block = find.byKey(const ValueKey('tray-piece-0'));
-    final firstBlockCell = find.descendant(
-      of: block,
-      matching: find.byWidgetPredicate((widget) {
-        if (widget is! Container || widget.decoration is! BoxDecoration) {
-          return false;
-        }
-        final decoration = widget.decoration! as BoxDecoration;
-        return decoration.gradient != null ||
-            palette.contains(decoration.color);
-      }),
-    ).first;
+    final firstBlockCell = find
+        .descendant(
+          of: block,
+          matching: find.byWidgetPredicate((widget) {
+            if (widget is! Container || widget.decoration is! BoxDecoration) {
+              return false;
+            }
+            final decoration = widget.decoration! as BoxDecoration;
+            return decoration.gradient != null ||
+                palette.contains(decoration.color);
+          }),
+        )
+        .first;
     final targetCell = find.byKey(const ValueKey('board-cell-36'));
     final drag = await tester.startGesture(tester.getCenter(firstBlockCell));
     // The in-game drag preview is intentionally lifted 72 logical pixels
@@ -90,7 +97,8 @@ void main() {
     expect(
       palette.contains(droppedDecoration.color),
       isTrue,
-      reason: 'The exact board cell under the grabbed block must be occupied after drop.',
+      reason:
+          'The exact board cell under the grabbed block must be occupied after drop.',
     );
 
     await tester.tap(find.text('PAUSE'));
@@ -104,8 +112,8 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
-
-  testWidgets('Classic mode supports tap-select and tap-to-place', (tester) async {
+  testWidgets('Classic mode supports tap-select and tap-to-place',
+      (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
 
@@ -118,9 +126,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('board-cell-0')));
     await tester.pumpAndSettle();
-    // _place schedules a short-lived placement-highlight cleanup timer.
-    // Advance fake time so the timer completes before the test is disposed.
-    await tester.pump(const Duration(milliseconds: 500));
+    // Placement, score-popup and celebration timers must complete before dispose.
+    await tester.pump(const Duration(milliseconds: 1200));
     await tester.pumpAndSettle();
 
     final occupiedCells = List.generate(64, (index) {
@@ -128,8 +135,7 @@ void main() {
         find.byKey(ValueKey('board-cell-$index')),
       );
       final decoration = cell.decoration! as BoxDecoration;
-      return decoration.color != null &&
-          palette.contains(decoration.color);
+      return decoration.color != null && palette.contains(decoration.color);
     }).where((occupied) => occupied).length;
     expect(
       occupiedCells,
@@ -141,7 +147,8 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
-  testWidgets('Adventure level starts with three collectible objectives', (tester) async {
+  testWidgets('Adventure level starts with three collectible objectives',
+      (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
 
@@ -154,7 +161,8 @@ void main() {
 
     expect(find.text('0/5'), findsNothing);
     for (var item = 0; item < 3; item++) {
-      expect(find.byKey(ValueKey('objective-remaining-$item-5')), findsOneWidget);
+      expect(
+          find.byKey(ValueKey('objective-remaining-$item-5')), findsOneWidget);
     }
     expect(find.text('RUBY'), findsOneWidget);
     expect(find.text('SAPPHIRE'), findsOneWidget);
@@ -165,7 +173,10 @@ void main() {
     );
     expect((seededRelicCell.decoration! as BoxDecoration).color, palette[4]);
     expect(find.text('SCORE'), findsOneWidget);
-    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
+    expect(
+        find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == 'NavigationBar'),
+        findsNothing);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
@@ -176,5 +187,4 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
-
 }
