@@ -3,9 +3,9 @@
     "short_name": "block_master",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#3D4C9A",
+    "theme_color": "#3D4C9A",
+    "description": "Block Master block puzzle game.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

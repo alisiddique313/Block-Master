@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/block_theme.dart';
 import '../../services/audio_service.dart';
+import '../../widgets/block_master_logo.dart';
 import '../../widgets/candy_block.dart';
 import '../adventure/adventure_levels.dart';
 import '../collectibles/collectible.dart';
@@ -102,23 +103,11 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _beep() {
-    audio.playPlace();
     HapticFeedback.selectionClick();
-  }
-
-  Future<void> _setMusic(bool enabled) async {
-    await audio.playMusic(enabled);
-    await progress.saveAudio(
-      musicEnabled: audio.musicEnabled,
-      effectsEnabled: audio.effectsEnabled,
-      voiceEnabled: audio.voiceEnabled,
-    );
-    if (mounted) setState(() {});
   }
 
   Future<void> _say(String phrase) => audio.speak(phrase);
   void _playBlast() {
-    audio.playBlast();
     HapticFeedback.mediumImpact();
   }
 
@@ -218,29 +207,6 @@ class _GameScreenState extends State<GameScreen> {
                       const Text('AUDIO SETTINGS',
                           style: TextStyle(
                               fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                      SwitchListTile(
-                          title: const Text('Background music'),
-                          subtitle: const Text('Relaxing loop during gameplay'),
-                          value: musicEnabled,
-                          onChanged: (v) {
-                            _setMusic(v);
-                            refresh(() {});
-                          }),
-                      SwitchListTile(
-                          title: const Text('Sound effects'),
-                          subtitle: const Text(
-                              'Block placement and line-clear effects'),
-                          value: effectsEnabled,
-                          onChanged: (v) {
-                            setState(() {
-                              audio.effectsEnabled = v;
-                            });
-                            progress.saveAudio(
-                                musicEnabled: audio.musicEnabled,
-                                effectsEnabled: audio.effectsEnabled,
-                                voiceEnabled: audio.voiceEnabled);
-                            refresh(() {});
-                          }),
                       SwitchListTile(
                           title: const Text('Voice announcements'),
                           subtitle:
@@ -358,26 +324,16 @@ class _GameScreenState extends State<GameScreen> {
       });
     }
     _beep();
-    if (result.pickups.isNotEmpty) audio.playCollect();
-    final announcements = <String>[];
     if (result.clearedLines > 0) {
       _playBlast();
-      if (combo >= 2) audio.playCombo();
-      announcements.add('Boom!');
       if (combo >= 3 || result.clearedLines >= 3) {
-        announcements.add('Fantastic!');
+        _say('Fantastic!');
       } else if (combo >= 2 || result.clearedLines >= 2) {
-        announcements.add('Amazing!');
+        _say('Amazing!');
       } else {
-        announcements.add('Excellent!');
+        _say('Excellent!');
       }
     }
-    if (result.adventureComplete) {
-      audio.playVictory();
-    } else if (result.gameOver) {
-      audio.playGameOver();
-    }
-    if (announcements.isNotEmpty) _say(announcements.join(' '));
   }
 
   void _finish(bool adventureComplete) {
@@ -1147,10 +1103,16 @@ class _GameScreenState extends State<GameScreen> {
                                   ),
                                 ),
                                 child: SizedBox(
-                                  key: _trayPieceKeys[i],
-                                  child: _piece(
-                                      pieces[i], palette[colors[i]], _trayPitch,
-                                      items: pieceItems[i]),
+                                  height: 72,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: KeyedSubtree(
+                                      key: _trayPieceKeys[i],
+                                      child: _piece(pieces[i],
+                                          palette[colors[i]], _trayPitch,
+                                          items: pieceItems[i]),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1547,41 +1509,6 @@ class _GameScreenState extends State<GameScreen> {
     super.dispose();
   }
 
-  Widget _logoBlocks() {
-    Widget cell(Color color, {double size = 30, Widget? child}) => SizedBox(
-          width: size,
-          height: size,
-          child: CustomPaint(
-              painter: CandyBlockPainter(color: color),
-              child: child ?? const SizedBox.expand()),
-        );
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        cell(palette[5]),
-        const SizedBox(width: 5),
-        cell(palette[0], child: Center(child: _collectibleToken(0, 16))),
-      ]),
-      const SizedBox(height: 5),
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        cell(palette[2]),
-        const SizedBox(width: 5),
-        cell(palette[3]),
-        const SizedBox(width: 5),
-        cell(palette[1], child: Center(child: _collectibleToken(1, 16))),
-      ]),
-      const SizedBox(height: 5),
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        cell(palette[4]),
-        const SizedBox(width: 5),
-        cell(palette[5]),
-        const SizedBox(width: 5),
-        cell(palette[0]),
-        const SizedBox(width: 5),
-        cell(palette[2], child: Center(child: _collectibleToken(2, 16))),
-      ]),
-    ]);
-  }
-
   Widget _playButton(String title, Color color, VoidCallback onTap) => SizedBox(
         width: double.infinity,
         height: 58,
@@ -1604,58 +1531,55 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _homePage() => Scaffold(
         backgroundColor: navyBg,
-        body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
-          return SingleChildScrollView(
+        body: SafeArea(
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(children: [
-                  _header(),
-                  const Spacer(),
-                  _logoBlocks(),
-                  const SizedBox(height: 18),
-                  const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('BLOCK MASTER',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.4)),
+            child: Column(children: [
+              _header(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const BlockMasterLogo(size: 132),
+                      const SizedBox(height: 18),
+                      const BlockMasterWordmark(fontSize: 30),
+                      const SizedBox(height: 8),
+                      Text('BEST  $best',
+                          style: const TextStyle(
+                              color: Color(0xFFFFD15A),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1)),
+                      const SizedBox(height: 8),
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _collectibleToken(0, 22),
+                            const SizedBox(width: 8),
+                            _collectibleToken(1, 22),
+                            const SizedBox(width: 8),
+                            _collectibleToken(2, 22),
+                          ]),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text('BEST  $best',
-                      style: const TextStyle(
-                          color: Color(0xFFFFD15A),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1)),
-                  const SizedBox(height: 8),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    _collectibleToken(0, 22),
-                    const SizedBox(width: 8),
-                    _collectibleToken(1, 22),
-                    const SizedBox(width: 8),
-                    _collectibleToken(2, 22),
-                  ]),
-                  const Spacer(),
-                  _playButton('ADVENTURE', palette[1],
-                      () => setState(() => choosingLevels = true)),
-                  const SizedBox(height: 12),
-                  _playButton('CLASSIC', palette[3], () => _restart()),
-                  const SizedBox(height: 16),
-                  Text('$adventureRewards GEMS EARNED',
-                      style: TextStyle(
-                          color: muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .6)),
-                ]),
+                ),
               ),
-            ),
-          );
-        })),
+              _playButton('ADVENTURE', palette[1],
+                  () => setState(() => choosingLevels = true)),
+              const SizedBox(height: 12),
+              _playButton('CLASSIC', palette[3], () => _restart()),
+              const SizedBox(height: 16),
+              Text('$adventureRewards GEMS EARNED',
+                  style: TextStyle(
+                      color: muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .6)),
+            ]),
+          ),
+        ),
       );
 
   Widget _levelsPage() => Scaffold(

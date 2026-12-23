@@ -1,6 +1,29 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 
+class CandyBlock extends StatelessWidget {
+  const CandyBlock({
+    super.key,
+    required this.color,
+    this.size,
+    this.child,
+  });
+
+  final Color color;
+  final double? size;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final painted = CustomPaint(
+      painter: CandyBlockPainter(color: color),
+      child: child ?? const SizedBox.expand(),
+    );
+    if (size == null) return painted;
+    return SizedBox(width: size, height: size, child: painted);
+  }
+}
+
 class CandyBlockPainter extends CustomPainter {
   const CandyBlockPainter({required this.color});
   final Color color;

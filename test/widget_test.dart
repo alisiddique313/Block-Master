@@ -8,6 +8,33 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('animated splash gathers four scattered blocks into the logo',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const BlockMasterApp());
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('splash-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-block-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-block-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-block-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-block-3')), findsOneWidget);
+    expect(find.text('BLOCK MASTER'), findsOneWidget);
+    expect(find.text('CLASSIC'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('splash-screen')), findsNothing);
+    expect(find.text('CLASSIC'), findsOneWidget);
+    expect(find.text('ADVENTURE'), findsOneWidget);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
   testWidgets('opens directly on Adventure and Classic mode selection',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
@@ -180,9 +207,9 @@ void main() {
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Background music'), findsOneWidget);
-    expect(find.text('Sound effects'), findsOneWidget);
     expect(find.text('Voice announcements'), findsOneWidget);
+    expect(find.text('Background music'), findsNothing);
+    expect(find.text('Sound effects'), findsNothing);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

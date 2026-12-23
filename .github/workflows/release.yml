@@ -40,7 +40,7 @@ jobs:
               content = content.replace(marker, marker + "\n        " + mirror, 1)
           path.write_text(content)
           PY
-      - run: python3 -c "import base64,pathlib; pathlib.Path('assets/branding/app_icon.png').write_bytes(base64.b64decode(pathlib.Path('assets/branding/app_icon.png.base64').read_text()))"
+      - run: python3 tool/generate_logo.py
       - run: python3 tool/generate_audio.py
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
