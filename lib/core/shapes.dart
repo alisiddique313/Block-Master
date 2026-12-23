@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Single-cell rescue piece used when Classic is down to the last trays.
+/// Single-cell piece included in the classic tray pool.
 const singleCellShape = <math.Point<int>>[math.Point(0, 0)];
 
 /// Classic block-puzzle pieces covering 1–9 cells, including 3×3 and 2×4.

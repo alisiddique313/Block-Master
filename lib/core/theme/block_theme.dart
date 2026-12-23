@@ -10,6 +10,8 @@ const palette = [
   Color(0xFFF2C93A),
 ];
 
+const stoneGray = Color(0xFF9AA3B2);
+const stoneGrayDeep = Color(0xFF6E7788);
 const navyBg = Color(0xFF3D4C9A);
 const navyDeep = Color(0xFF33448C);
 const navyEmpty = Color(0xFF2B3676);

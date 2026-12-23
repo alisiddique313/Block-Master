@@ -15,12 +15,14 @@ class BoardSeed {
 class AdventureLevel {
   const AdventureLevel({
     required this.number,
+    required this.collectibleIds,
     required this.objectives,
     required this.seeds,
     required this.reward,
   });
 
   final int number;
+  final List<int> collectibleIds;
   final List<int> objectives;
   final List<BoardSeed> seeds;
   final int reward;

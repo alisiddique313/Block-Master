@@ -46,9 +46,7 @@ class _GameScreenState extends State<GameScreen> {
   int unlockedLevel = 1;
   int? selected;
   double boardCellUnit = 18;
-  bool get voiceEnabled => audio.voiceEnabled;
   bool get effectsEnabled => audio.effectsEnabled;
-  bool get musicEnabled => audio.musicEnabled;
   int _sessionId = 0;
   int _scorePopup = 0;
   final List<Timer> _timers = [];
@@ -95,18 +93,16 @@ class _GameScreenState extends State<GameScreen> {
     unlockedLevel = snapshot.unlockedLevel;
     completedLevels = snapshot.completedLevels;
     adventureRewards = snapshot.adventureRewards;
-    audio.voiceEnabled = snapshot.voiceEnabled;
     audio.effectsEnabled = snapshot.effectsEnabled;
-    audio.musicEnabled = snapshot.musicEnabled;
     await audio.init();
     if (mounted) setState(() {});
   }
 
   void _beep() {
     HapticFeedback.selectionClick();
+    audio.playDrop();
   }
 
-  Future<void> _say(String phrase) => audio.speak(phrase);
   void _playBlast() {
     HapticFeedback.mediumImpact();
   }
@@ -165,7 +161,9 @@ class _GameScreenState extends State<GameScreen> {
       final stride = boardCellUnit + _boardSpacing;
       final flights = <_GemFlight>[];
       for (final pickup in pickups) {
-        final objectiveBox = _objectiveKeys[pickup.item]
+        final slot = engine.activeCollectibles.indexOf(pickup.item);
+        if (slot < 0) continue;
+        final objectiveBox = _objectiveKeys[slot]
             .currentContext
             ?.findRenderObject() as RenderBox?;
         if (objectiveBox == null) continue;
@@ -208,21 +206,18 @@ class _GameScreenState extends State<GameScreen> {
                           style: TextStyle(
                               fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                       SwitchListTile(
-                          title: const Text('Voice announcements'),
+                          title: const Text('Block drop sound'),
                           subtitle:
-                              const Text('Combo callouts during line clears'),
-                          value: voiceEnabled,
+                              const Text('Play a sound when a block lands'),
+                          value: effectsEnabled,
                           onChanged: (v) {
                             setState(() {
-                              audio.voiceEnabled = v;
+                              audio.effectsEnabled = v;
                             });
-                            if (!v) {
-                              audio.stopVoice();
-                            }
                             progress.saveAudio(
-                                musicEnabled: audio.musicEnabled,
+                                musicEnabled: false,
                                 effectsEnabled: audio.effectsEnabled,
-                                voiceEnabled: audio.voiceEnabled);
+                                voiceEnabled: false);
                             refresh(() {});
                           }),
                     ])),
@@ -232,7 +227,6 @@ class _GameScreenState extends State<GameScreen> {
 
   void _exitToMenu() {
     _sessionId++;
-    audio.stopVoice();
     setState(() {
       _clearTransientState();
       started = false;
@@ -243,7 +237,6 @@ class _GameScreenState extends State<GameScreen> {
 
   void _restart({bool adventureMode = false, int adventureLevel = 1}) {
     _sessionId++;
-    audio.stopVoice();
     setState(() {
       _clearTransientState();
       if (adventureMode) {
@@ -326,13 +319,6 @@ class _GameScreenState extends State<GameScreen> {
     _beep();
     if (result.clearedLines > 0) {
       _playBlast();
-      if (combo >= 3 || result.clearedLines >= 3) {
-        _say('Fantastic!');
-      } else if (combo >= 2 || result.clearedLines >= 2) {
-        _say('Amazing!');
-      } else {
-        _say('Excellent!');
-      }
     }
   }
 
@@ -469,19 +455,20 @@ class _GameScreenState extends State<GameScreen> {
         padding: const EdgeInsets.only(top: 2, bottom: 2),
         child: Row(
             children: List.generate(
-                3,
+                engine.objectives.length,
                 (item) => Expanded(
                       child: Center(child: _objectiveCard(item)),
                     ))),
       );
 
-  Widget _objectiveCard(int item) {
-    final remaining = engine.remaining(item);
+  Widget _objectiveCard(int slot) {
+    final remaining = engine.remaining(slot);
+    final item = engine.activeCollectibles[slot];
     final definition = collectibleAt(item);
     return SizedBox(
       width: 72,
       child: Column(
-        key: _objectiveKeys[item],
+        key: _objectiveKeys[slot],
         mainAxisSize: MainAxisSize.min,
         children: [
           _collectibleToken(item, 26),
@@ -491,7 +478,7 @@ class _GameScreenState extends State<GameScreen> {
               transitionBuilder: (child, animation) =>
                   ScaleTransition(scale: animation, child: child),
               child: Text('$remaining',
-                  key: ValueKey<String>('objective-remaining-$item-$remaining'),
+                  key: ValueKey<String>('objective-remaining-$slot-$remaining'),
                   style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
@@ -509,7 +496,8 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  String _collectibleName(int item) => collectibleAt(item).name;
+  String _collectibleName(int slot) =>
+      collectibleAt(engine.activeCollectibles[slot]).name;
 
   Widget _collectibleToken(int item, double size) =>
       CollectibleToken(item: item, size: size);
@@ -785,7 +773,9 @@ class _GameScreenState extends State<GameScreen> {
                         if (_clearingCells.contains(index)) {
                           cellColor = const Color(0xFFFFC45C);
                         } else if (value >= 0) {
-                          cellColor = palette[value];
+                          cellColor = adventure && item >= 0
+                              ? stoneGray
+                              : palette[value];
                         } else if (isClearPreview) {
                           cellColor =
                               const Color(0xFFFFC45C).withValues(alpha: .42);
@@ -856,8 +846,10 @@ class _GameScreenState extends State<GameScreen> {
                                 )
                               : (value >= 0
                                   ? CustomPaint(
-                                      painter: CandyBlockPainter(
-                                          color: palette[value]),
+                                      painter: adventure && item >= 0
+                                          ? const StoneBlockPainter()
+                                          : CandyBlockPainter(
+                                              color: palette[value]),
                                       child: item >= 0
                                           ? Center(
                                               child: _collectibleBadge(
@@ -1332,9 +1324,10 @@ class _GameScreenState extends State<GameScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              _victoryMedal(0, collected[0]),
-                              _victoryMedal(1, collected[1]),
-                              _victoryMedal(2, collected[2]),
+                              for (var slot = 0;
+                                  slot < engine.objectives.length;
+                                  slot++)
+                                _victoryMedal(slot, collected[slot]),
                             ],
                           ),
                           const SizedBox(height: 16),
@@ -1383,7 +1376,12 @@ class _GameScreenState extends State<GameScreen> {
                           Text(
                             over
                                 ? (adventure
-                                    ? 'Score $score   •   Best $best\nRuby ${engine.remaining(0)} left • Sapphire ${engine.remaining(1)} left • Obsidian ${engine.remaining(2)} left'
+                                    ? 'Score $score   •   Best $best\n${[
+                                        for (var slot = 0;
+                                            slot < engine.objectives.length;
+                                            slot++)
+                                          '${_collectibleName(slot)} ${engine.remaining(slot)} left'
+                                      ].join(' • ')}'
                                     : 'Score $score   •   Best $best')
                                 : 'Your board is waiting.',
                             textAlign: TextAlign.center,
@@ -1478,7 +1476,7 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _victoryMedal(int item, int count) => TweenAnimationBuilder<double>(
+  Widget _victoryMedal(int slot, int count) => TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: .2, end: 1),
         duration: const Duration(milliseconds: 720),
         curve: Curves.elasticOut,
@@ -1486,12 +1484,12 @@ class _GameScreenState extends State<GameScreen> {
             Transform.scale(scale: scale, child: child),
         child: Column(
           children: [
-            _collectibleToken(item, 27),
+            _collectibleToken(engine.activeCollectibles[slot], 27),
             const SizedBox(height: 5),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                  '${_collectibleName(item)}  $count/${engine.objectives[item]}',
+                  '${_collectibleName(slot)}  $count/${engine.objectives[slot]}',
                   style: const TextStyle(
                       fontSize: 10, fontWeight: FontWeight.w900)),
             ),
@@ -1631,7 +1629,7 @@ class _GameScreenState extends State<GameScreen> {
                                     letterSpacing: .6)),
                             SizedBox(height: 4),
                             Text(
-                                'Collect Ruby, Sapphire and Obsidian to clear each level.',
+                                'Collect the level stones to clear each level.',
                                 style: TextStyle(
                                     color: Color(0xFFD5DCF5), fontSize: 9)),
                           ])),

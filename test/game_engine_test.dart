@@ -88,7 +88,7 @@ void main() {
     expect(
         result.pickups.where((pickup) => pickup.cell == 3 * 8 + 3).length, 1);
     expect(engine.collected[0], before + 1);
-    expect(engine.remaining(0), 4);
+    expect(engine.remaining(0), engine.objectives[0] - 1);
   });
 
   test('combo increases on consecutive clears and resets after a quiet place',
@@ -154,14 +154,39 @@ void main() {
         items: const [-1, -1],
       ),
     ];
-    final rescued = engine.place(0, 0, 0);
-    expect(rescued.clearedLines, 0);
-    expect(rescued.gameOver, isFalse);
-    expect(
-      engine.tray.any((piece) => piece.cells.length == 1),
-      isTrue,
+    final finished = engine.place(0, 0, 0);
+    expect(finished.clearedLines, 0);
+    expect(finished.gameOver, isTrue);
+    expect(engine.hasMove(), isFalse);
+    expect(engine.tray[1].cells.length, 2);
+    expect(engine.tray[2].cells.length, 2);
+  });
+
+  test('adventure blast collects remaining stones below the cleared line', () {
+    final engine = GameEngine(random: math.Random(12))..startAdventure(1);
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = -1;
+        engine.relics[row][col] = -1;
+      }
+    }
+    for (var col = 0; col < 7; col++) {
+      engine.board[2][col] = 1;
+    }
+    engine.board[5][3] = 2;
+    engine.relics[5][3] = engine.activeCollectibles[0];
+    engine.tray[0] = TrayPiece(
+      cells: const [math.Point(0, 0)],
+      color: 0,
+      items: const [-1],
     );
-    expect(engine.hasMove(), isTrue);
+    final before = engine.collected[0];
+    final result = engine.place(0, 2, 7);
+    expect(result.rows, [2]);
+    expect(engine.relics[5][3], -1);
+    expect(engine.board[5][3], 2);
+    expect(engine.collected[0], before + 1);
+    expect(result.pickups, isNotEmpty);
   });
 
   test('classic game over still happens when a fresh tray cannot fit', () {
@@ -209,10 +234,12 @@ void main() {
   test('adventure level 1 keeps the original seeded relic cell', () {
     final engine = GameEngine(random: math.Random(7))..startAdventure(1);
     expect(engine.board[0][1], 4);
-    expect(engine.relics[0][1], 0);
-    expect(engine.remaining(0), 5);
-    expect(engine.remaining(1), 5);
-    expect(engine.remaining(2), 5);
+    expect(engine.relics[0][1], engine.activeCollectibles[0]);
+    expect(engine.remaining(0), engine.objectives[0]);
+    expect(engine.remaining(1), engine.objectives[1]);
+    expect(engine.objectives[0], greaterThan(5));
+    expect(engine.activeCollectibles,
+        isNot(equals(adventureLevel(2).collectibleIds)));
   });
 
   test('thirty adventure layouts are unique and never start with a full line',
@@ -242,8 +269,9 @@ void main() {
         engine.relics[row][col] = -1;
       }
     }
-    engine.objectives = [1, 0, 0];
-    engine.collected = [0, 0, 0];
+    engine.objectives = [1, 0];
+    engine.collected = [0, 0];
+    engine.activeCollectibles = [0, 1];
     for (var col = 0; col < 7; col++) {
       engine.board[5][col] = 1;
       engine.relics[5][col] = -1;
