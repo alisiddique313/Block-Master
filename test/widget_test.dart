@@ -155,6 +155,11 @@ void main() {
     expect(find.text('RUBY'), findsOneWidget);
     expect(find.text('SAPPHIRE'), findsOneWidget);
     expect(find.text('OBSIDIAN'), findsOneWidget);
+    // Adventure starts with a pre-populated relic field; Classic remains empty.
+    final seededRelicCell = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('board-cell-1')),
+    );
+    expect((seededRelicCell.decoration! as BoxDecoration).color, palette[4]);
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
