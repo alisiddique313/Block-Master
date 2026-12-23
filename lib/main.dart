@@ -85,6 +85,7 @@ class _GameScreenState extends State<GameScreen> {
   Set<int> _clearingCells = {};
   Set<int> _justPlacedCells = {};
   int _placementAnimationId = 0;
+  int _blastShakeId = 0;
   int _celebrationId = 0;
   String _celebrationLabel = '';
   int _celebrationBonus = 0;
@@ -332,7 +333,8 @@ class _GameScreenState extends State<GameScreen> {
         _celebrationBonus = bonus;
         _celebrationLabel = combo >= 3 || cleared >= 3 ? 'FANTASTIC!' : (combo >= 2 || cleared >= 2 ? 'AMAZING!' : 'EXCELLENT!');
         _celebrationId++;
-        for (final r in rows) { for (var c=0;c<n;c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
+        _blastShakeId++;
+        for (final r in rows) { for (var c = 0; c < n; c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         for (final c in cols) { for (var r=0;r<n;r++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         _clearingCells = clearIndices;
       } else { combo = 0; _clearingCells.clear(); }
@@ -448,8 +450,8 @@ class _GameScreenState extends State<GameScreen> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_collectibleName(item).toUpperCase(), maxLines: 1, style: TextStyle(fontSize: 8, letterSpacing: .45, color: color, fontWeight: FontWeight.w900))),
           const SizedBox(height: 2),
-          AnimatedSwitcher(duration: const Duration(milliseconds: 180), transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-            child: Text('$count/5', key: ValueKey<int>(count), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900))),
+          AnimatedSwitcher(duration: const Duration(milliseconds: 260), transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+            child: Text('${5 - count}', key: ValueKey<String>('objective-remaining-$item-${5 - count}'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white))),
           const SizedBox(height: 3),
           ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: count / 5, minHeight: 3, backgroundColor: color.withValues(alpha: .15), valueColor: AlwaysStoppedAnimation<Color>(color))),
         ])),
@@ -651,7 +653,18 @@ class _GameScreenState extends State<GameScreen> {
     final side = box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight;
     boardCellUnit = (side - (n - 1) * _boardSpacing) / n;
     return Center(
-      child: SizedBox(
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('board-blast-shake-$_blastShakeId'),
+        tween: Tween<double>(begin: 0, end: _blastShakeId == 0 ? 0 : 1),
+        duration: const Duration(milliseconds: 360),
+        builder: (context, progress, child) => Transform.translate(
+          offset: Offset(
+            math.sin(progress * math.pi * 8) * (1 - progress) * 5,
+            math.cos(progress * math.pi * 8) * (1 - progress) * 3,
+          ),
+          child: child,
+        ),
+        child: SizedBox(
         key: boardKey,
         width: side,
         height: side,
@@ -851,11 +864,25 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
               ),
+            if (_blastShakeId > 0)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('blast-particles-$_blastShakeId'),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 520),
+                    builder: (context, progress, child) => CustomPaint(
+                      painter: _BlastBurstPainter(progress: progress),
+                    ),
+                  ),
+                ),
+              ),
           ],
           ),
         ),
-      ),
-    );
+        ),
+        ),
+      );
   });
 
   Widget _tray() => Container(
@@ -1412,6 +1439,40 @@ class _GameScreenState extends State<GameScreen> {
 
 }
 
+
+
+class _BlastBurstPainter extends CustomPainter {
+  const _BlastBurstPainter({required this.progress});
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0 || progress >= 1) return;
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * (.12 + progress * .62);
+    final fade = (1 - progress).clamp(0.0, 1.0);
+    final ringPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5 * fade
+      ..color = const Color(0xFFFFD36B).withValues(alpha: .72 * fade);
+    canvas.drawCircle(center, radius, ringPaint);
+    final particlePaint = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < 24; i++) {
+      final angle = (math.pi * 2 * i / 24) + (progress * .35);
+      final distance = radius * (i.isEven ? 1 : .78);
+      final point = center + Offset(math.cos(angle), math.sin(angle)) * distance;
+      particlePaint.color = (i % 3 == 0
+              ? const Color(0xFFFFF1B0)
+              : (i % 3 == 1 ? const Color(0xFFFFB547) : const Color(0xFF73E5FF)))
+          .withValues(alpha: fade);
+      canvas.drawCircle(point, (i.isEven ? 3.2 : 2.1) * fade, particlePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BlastBurstPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
 
 class _GemFlight {
   const _GemFlight({required this.id, required this.item, required this.from, required this.to});
