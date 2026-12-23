@@ -10,7 +10,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const BlockMasterApp());
 
-const palette = [Color(0xFF756BFF), Color(0xFFFFB547), Color(0xFF32C6A6), Color(0xFFFF6B83), Color(0xFF55A6F6), Color(0xFFB47BEB)];
+const palette = [
+  Color(0xFFE85A62),
+  Color(0xFFF0A03A),
+  Color(0xFF5CBF4A),
+  Color(0xFF3E8FE0),
+  Color(0xFFA45AD4),
+  Color(0xFFF2C93A),
+];
+
+const navyBg = Color(0xFF3D4C9A);
+const navyDeep = Color(0xFF33448C);
+const navyEmpty = Color(0xFF2B3676);
+const navyPanel = Color(0xFF31428A);
+const navyInk = Color(0xFF243066);
 
 class BlockMasterApp extends StatefulWidget {
   const BlockMasterApp({super.key});
@@ -22,9 +35,21 @@ class _BlockMasterAppState extends State<BlockMasterApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Block Master', debugShowCheckedModeBanner: false,
-    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: palette[0]), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF2F3F9)),
-    darkTheme: ThemeData(brightness: Brightness.dark, colorScheme: ColorScheme.fromSeed(seedColor: palette[0], brightness: Brightness.dark), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF090E1B)),
+    themeMode: ThemeMode.dark,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(seedColor: palette[3], brightness: Brightness.dark),
+      useMaterial3: true,
+      scaffoldBackgroundColor: navyBg,
+      canvasColor: navyBg,
+    ),
+    darkTheme: ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(seedColor: palette[3], brightness: Brightness.dark),
+      useMaterial3: true,
+      scaffoldBackgroundColor: navyBg,
+      canvasColor: navyBg,
+    ),
     home: GameScreen(onTheme: () => setState(() => dark = !dark)),
   );
 }
@@ -107,9 +132,9 @@ class _GameScreenState extends State<GameScreen> {
   final List<GlobalKey> _boardGeometryKeys = List.generate(3, (_) => GlobalKey());
   final List<GlobalKey> _trayPieceKeys = List.generate(3, (_) => GlobalKey());
   SharedPreferences? prefs;
-  bool get isDark => Theme.of(context).brightness == Brightness.dark;
-  Color get panel => isDark ? const Color(0xFF1B1F2D) : Colors.white;
-  Color get muted => isDark ? const Color(0xFF9299AE) : const Color(0xFF777D91);
+  bool get isDark => true;
+  Color get panel => navyPanel;
+  Color get muted => const Color(0xFFD5DCF5);
 
   @override
   void initState() { super.initState(); _load(); }
@@ -230,7 +255,7 @@ class _GameScreenState extends State<GameScreen> {
   bool get _objectivesComplete => collected.every((count) => count >= 5);
   void _showAudioSettings() {
     showModalBottomSheet<void>(
-      context: context, backgroundColor: panel,
+      context: context, backgroundColor: navyDeep,
       builder: (sheetContext) => StatefulBuilder(builder: (context, refresh) => SafeArea(
         child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('AUDIO SETTINGS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
@@ -393,76 +418,73 @@ class _GameScreenState extends State<GameScreen> {
     prefs?.setStringList('scores',scores.map((e)=>'$e').toList());
   }
   Widget _header() => Row(children: [
-    if (started) IconButton(onPressed: _exitToMenu, icon: const Icon(Icons.arrow_back_rounded)),
-    Container(width:43,height:43,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF9B8CFF),Color(0xFF5144D8),Color(0xFF29245F)]),borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFC8C0FF).withValues(alpha:.6)),boxShadow:const [BoxShadow(color:Color(0x554F43D9),blurRadius:14,offset:Offset(0,5))]),child:const Icon(Icons.grid_view_rounded,color:Colors.white,size:25)),
-    const SizedBox(width:10),
-    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK MASTER',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.25,fontSize:14)),Text('PUZZLE • RELAX • REPEAT',style:TextStyle(fontSize:8,letterSpacing:1.05,color:Color(0xFF9B8CFF),fontWeight:FontWeight.w800))])),
-    if (!started) IconButton(tooltip:'How to play',onPressed:_showHowToPlay,icon:const Icon(Icons.help_outline_rounded)),
-    IconButton(tooltip:'Audio settings',onPressed:_showAudioSettings,icon:const Icon(Icons.settings_rounded)),
-    IconButton(tooltip:'Change theme',onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode_rounded:Icons.dark_mode_rounded)),
+    if (started)
+      IconButton(
+        onPressed: _exitToMenu,
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 22),
+      )
+    else
+      IconButton(
+        tooltip: 'How to play',
+        onPressed: _showHowToPlay,
+        icon: const Icon(Icons.help_outline_rounded, color: Colors.white),
+      ),
+    if (!started)
+      const Expanded(child: Text('BLOCK MASTER', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.25, fontSize: 16, color: Colors.white)))
+    else
+      const Spacer(),
+    IconButton(tooltip:'Audio settings',onPressed:_showAudioSettings,icon:const Icon(Icons.settings_outlined, color: Colors.white, size: 26)),
   ]);
 
   void _showHowToPlay() {
-    showModalBottomSheet<void>(context:context,backgroundColor:const Color(0xFF151B2D),isScrollControlled:true,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(28))),builder:(context)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(22,14,22,28),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+    showModalBottomSheet<void>(context:context,backgroundColor:navyDeep,isScrollControlled:true,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(28))),builder:(context)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(22,14,22,28),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Colors.white24,borderRadius:BorderRadius.circular(4)))),
       const SizedBox(height:20),const Text('HOW TO PLAY',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900,letterSpacing:1)),
       const SizedBox(height:16),
       _instructionRow(Icons.touch_app_rounded,'PICK A BLOCK','Touch and hold a shape from the tray.'),
-      _instructionRow(Icons.open_with_rounded,'PLACE IT','Drag it onto the glowing 8 × 8 board.'),
+      _instructionRow(Icons.open_with_rounded,'PLACE IT','Drag it onto the board.'),
       _instructionRow(Icons.bolt_rounded,'CLEAR LINES','Complete a full row or column to blast it away.'),
-      _instructionRow(Icons.diamond_rounded,'COLLECT RELICS','In Adventure, collect Ruby, Diamond and Obsidian.'),
+      _instructionRow(Icons.favorite_rounded,'COLLECT RELICS','In Adventure, collect Ruby, Sapphire and Obsidian.'),
       const SizedBox(height:16),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('LET’S PLAY'))),
     ]))));
   }
 
   Widget _instructionRow(IconData icon,String title,String detail)=>Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[
-    Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFF8178FF).withValues(alpha:.16),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:const Color(0xFFB6AAFF))),
+    Container(width:42,height:42,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:Colors.white)),
     const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:11,letterSpacing:.6)),const SizedBox(height:3),Text(detail,style:const TextStyle(color:Color(0xFFADB5CA),fontSize:11))])),
   ]));
 
-  Widget _objectiveHud() => Container(
-    margin: const EdgeInsets.only(top: 5),
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1C2B50), Color(0xFF101A32)]),
-      borderRadius: BorderRadius.circular(17),
-      border: Border.all(color: const Color(0xFF5276D8).withValues(alpha: .42)),
-      boxShadow: const [BoxShadow(color: Color(0x332D5BC6), blurRadius: 12, offset: Offset(0, 4))],
-    ),
-    child: Row(children: List.generate(3, (item) => Expanded(child: _objectiveCard(item)))),
+  Widget _objectiveHud() => Padding(
+    padding: const EdgeInsets.only(top: 2, bottom: 2),
+    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (item) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: _objectiveCard(item),
+    ))),
   );
 
   Widget _objectiveCard(int item) {
     final count = collected[item].clamp(0, 5);
     final color = _collectibleColor(item);
-    return Container(
-      key: _objectiveKeys[item],
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .07),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: .22)),
-      ),
-      child: Row(children: [
-        _collectibleToken(item, 27),
-        const SizedBox(width: 4),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_collectibleName(item).toUpperCase(), maxLines: 1, style: TextStyle(fontSize: 8, letterSpacing: .45, color: color, fontWeight: FontWeight.w900))),
+    return SizedBox(
+      width: 84,
+      child: Column(
+        key: _objectiveKeys[item],
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _collectibleToken(item, 26),
           const SizedBox(height: 2),
           AnimatedSwitcher(duration: const Duration(milliseconds: 260), transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-            child: Text('${5 - count}', key: ValueKey<String>('objective-remaining-$item-${5 - count}'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white))),
-          const SizedBox(height: 3),
-          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: count / 5, minHeight: 3, backgroundColor: color.withValues(alpha: .15), valueColor: AlwaysStoppedAnimation<Color>(color))),
-        ])),
-      ]),
+            child: Text('${5 - count}', key: ValueKey<String>('objective-remaining-$item-${5 - count}'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
+          Text(_collectibleName(item).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 8, letterSpacing: .3, color: color, fontWeight: FontWeight.w900)),
+        ],
+      ),
     );
   }
 
   String _collectibleName(int item) => const ['Ruby', 'Sapphire', 'Obsidian'][item];
 
   Color _collectibleColor(int item) => const [
-    Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF),
+    Color(0xFFFF6B8A), Color(0xFFFFD15A), Color(0xFFFF7A6A),
   ][item];
 
   Widget _collectibleToken(int item, double size) {
@@ -480,19 +502,27 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _stats() => Container(
-    padding:const EdgeInsets.symmetric(horizontal:7,vertical:5),
-    decoration:BoxDecoration(color:const Color(0xFF121A2D),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFF5268A8).withValues(alpha:.35))),
-    child:Row(children:[_stat('SCORE','$score',Icons.bolt_rounded,const Color(0xFF8F83FF)),const SizedBox(width:7),_stat('BEST','$best',Icons.emoji_events_rounded,const Color(0xFFFFC45C)),const SizedBox(width:7),_stat('COMBO','x$combo',Icons.local_fire_department_rounded,const Color(0xFFFF718F))]),
-  );
-  Widget _stat(String label,String value,IconData icon,Color color)=>Expanded(child:Container(
-    padding:const EdgeInsets.symmetric(vertical:5),
-    decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[color.withValues(alpha:.13),color.withValues(alpha:.035)]),borderRadius:BorderRadius.circular(12),border:Border.all(color:color.withValues(alpha:.22))),
-    child:Column(children:[Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:12,color:color),const SizedBox(width:4),Text(label,style:TextStyle(fontSize:8,color:color,fontWeight:FontWeight.w900,letterSpacing:.65))]),const SizedBox(height:4),AnimatedSwitcher(duration:const Duration(milliseconds:180),child:Text(value,key:ValueKey(value),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900)))]),
-  ));
+  Widget _stats() => Column(children: [
+    if (!adventure)
+      AnimatedSwitcher(duration: const Duration(milliseconds: 180), child: Text('$score', key: ValueKey('score-$score'), style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900, color: Colors.white, height: 1))),
+    if (!adventure) const SizedBox(height: 6),
+    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      _stat('SCORE', '$score', Icons.bolt_rounded, Colors.white),
+      const SizedBox(width: 18),
+      _stat('BEST', '$best', Icons.emoji_events_rounded, const Color(0xFFFFD15A)),
+      const SizedBox(width: 18),
+      _stat('COMBO', 'x$combo', Icons.local_fire_department_rounded, const Color(0xFFFF8A7A)),
+    ]),
+  ]);
+  Widget _stat(String label,String value,IconData icon,Color color)=>Column(children:[
+    Text(label,style:TextStyle(fontSize:9,color:color.withValues(alpha:.86),fontWeight:FontWeight.w900,letterSpacing:.8)),
+    const SizedBox(height:2),
+    AnimatedSwitcher(duration:const Duration(milliseconds:180),child:Text(value,key:ValueKey('$label-$value'),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Colors.white))),
+  ]);
 
   static const double _dragLift = 72;
-  static const double _boardSpacing = 3;
+  static const double _boardSpacing = 4;
+  static const double _trayPitch = 20;
 
   ({Offset origin, double strideX, double strideY})? _readBoardGeometry() {
     final first = _boardGeometryKeys[0].currentContext?.findRenderObject()
@@ -574,7 +604,7 @@ class _GameScreenState extends State<GameScreen> {
         _trayPieceKeys[index].currentContext?.findRenderObject() as RenderBox?;
     final trayLocal = trayRender?.globalToLocal(details.globalPosition) ??
         Offset.zero;
-    const trayPitch = 14.0;
+    const trayPitch = _trayPitch;
     final geometry = _readBoardGeometry();
     final scaleX = (geometry?.strideX ?? (boardCellUnit + _boardSpacing)) /
         trayPitch;
@@ -676,14 +706,7 @@ class _GameScreenState extends State<GameScreen> {
             Positioned.fill(
               child: IgnorePointer(
                 child: Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF263D70), Color(0xFF101A35), Color(0xFF080E20)]),
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(color: const Color(0xFF6279C7), width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x883D65D8), blurRadius: 22, offset: Offset(0, 8)),
-                    ],
-                  ),
+                  decoration: const BoxDecoration(color: Colors.transparent),
                 ),
               ),
             ),
@@ -720,9 +743,7 @@ class _GameScreenState extends State<GameScreen> {
                   cellColor = palette[colors[previewIndex!]]
                       .withValues(alpha: .34);
                 } else {
-                  cellColor = isDark
-                      ? const Color(0xFF1B1F2D)
-                      : const Color(0xFFE5E8F2);
+                  cellColor = navyEmpty;
                 }
                 final geometryKey = index == 0
                     ? _boardGeometryKeys[0]
@@ -735,15 +756,10 @@ class _GameScreenState extends State<GameScreen> {
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
                     color: cellColor,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(
-                      color: isClearPreview
-                          ? const Color(0xFFFFC45C)
-                          : (isDark
-                              ? const Color(0xFF303548)
-                              : const Color(0xFFD0D5E3)),
-                      width: isClearPreview ? 1.5 : .6,
-                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    border: isClearPreview
+                        ? Border.all(color: const Color(0xFFFFC45C), width: 1.5)
+                        : null,
                     boxShadow: _clearingCells.contains(index)
                         ? const [BoxShadow(color: Color(0xFFFFC45C), blurRadius: 17, spreadRadius: 2)]
                         : (value >= 0
@@ -764,14 +780,6 @@ class _GameScreenState extends State<GameScreen> {
                               ]
                             : const [])),
                   ),
-                  foregroundDecoration: value >= 0 && !_clearingCells.contains(index)
-                      ? BoxDecoration(
-                          borderRadius: BorderRadius.circular(7),
-                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                            colors: [Colors.white.withValues(alpha: .28), Colors.transparent, Colors.black.withValues(alpha: .16)],
-                            stops: const [0, .42, 1]),
-                        )
-                      : null,
                   child: _clearingCells.contains(index)
                       ? TweenAnimationBuilder<double>(
                           key: ValueKey('blast-cell-$_placementAnimationId-$index'),
@@ -784,15 +792,22 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                           child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFF0B3), size: 21),
                         )
-                      : (item >= 0 && value >= 0
-                      ? Center(
-                          child: _collectibleBadge(
-                            item,
-                            17,
-                            animationKey: ValueKey('board-objective-$index-$item'),
-                          ),
+                      : (value >= 0
+                      ? CustomPaint(
+                          painter: _CandyBlockPainter(color: palette[value]),
+                          child: item >= 0
+                              ? Center(
+                                  child: _collectibleBadge(
+                                    item,
+                                    boardCellUnit * .62,
+                                    animationKey: ValueKey('board-objective-$index-$item'),
+                                  ),
+                                )
+                              : const SizedBox.expand(),
                         )
-                      : null),
+                      : (isPreview && previewIndex != null
+                          ? CustomPaint(painter: _CandyBlockPainter(color: palette[colors[previewIndex!]].withValues(alpha: .55)), child: const SizedBox.expand())
+                          : null)),
                   );
                 final animatedCell = _justPlacedCells.contains(index)
                     ? TweenAnimationBuilder<double>(
@@ -885,29 +900,20 @@ class _GameScreenState extends State<GameScreen> {
       );
   });
 
-  Widget _tray() => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202B49), Color(0xFF121A2D)]), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF6078B9).withValues(alpha: .28))),
+  Widget _tray() => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
     child: Column(
       children: [
-        Row(
-          children: [
-            Text('YOUR BLOCKS', style: const TextStyle(color: Color(0xFFE2E5FF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
-            const Spacer(),
-            Text('TOUCH & DRAG', style: const TextStyle(color: Color(0xFF9EACD0), fontSize: 9, fontWeight: FontWeight.w800)),
-          ],
-        ),
+        const Text('TOUCH & DRAG', style: TextStyle(color: Color(0xFFD5DCF5), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
         if (!_hasPlacedAnyBlock) ...[
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.touch_app_rounded, color: Color(0xFFFFC45C), size: 20),
+            const Icon(Icons.touch_app_rounded, color: Color(0xFFFFD15A), size: 18),
             const SizedBox(width: 7),
             Text('Drag a block onto the glowing board', style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 4),
-            const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFFFC45C), size: 16),
           ]),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(
           children: List.generate(
             3,
@@ -955,7 +961,7 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                             child: SizedBox(
                               key: _trayPieceKeys[i],
-                              child: _piece(pieces[i], palette[colors[i]], 14, items: pieceItems[i]),
+                              child: _piece(pieces[i], palette[colors[i]], _trayPitch, items: pieceItems[i]),
                             ),
                           ),
                         ),
@@ -998,41 +1004,51 @@ class _GameScreenState extends State<GameScreen> {
             width: pitch - _boardSpacing,
             height: pitch - _boardSpacing,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(color, Colors.white, .24)!, color, Color.lerp(color, Colors.black, .20)!],
-              ),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white.withValues(alpha: .30), width: 1),
-              boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 4, offset: const Offset(0, 2))],
+              color: color,
+              borderRadius: BorderRadius.circular(pitch * .2),
             ),
-            child: (items != null && shape.indexOf(p) < items.length && items[shape.indexOf(p)] >= 0)
-                ? Center(
-                    child: _collectibleBadge(
-                      items[shape.indexOf(p)],
-                      pitch * .68,
-                      animationKey: ValueKey(
-                        'piece-objective-${shape.indexOf(p)}-${items[shape.indexOf(p)]}',
+            child: CustomPaint(
+              painter: _CandyBlockPainter(color: color),
+              child: (items != null && shape.indexOf(p) < items.length && items[shape.indexOf(p)] >= 0)
+                  ? Center(
+                      child: _collectibleBadge(
+                        items[shape.indexOf(p)],
+                        pitch * .72,
+                        animationKey: ValueKey(
+                          'piece-objective-${shape.indexOf(p)}-${items[shape.indexOf(p)]}',
+                        ),
                       ),
-                    ),
-                  )
-                : null,
+                    )
+                  : const SizedBox.expand(),
+            ),
           ),
         )).toList(),
       ),
     );
   }
   Widget _actions()=>Row(children:[
-    Expanded(child:OutlinedButton.icon(onPressed:()=>_restart(),icon:const Icon(Icons.refresh),label:const Text('RESTART'))),
-    const SizedBox(width:10),Expanded(child:FilledButton.icon(onPressed:()=>setState(()=>paused=!paused),icon:const Icon(Icons.pause),label:const Text('PAUSE'))),
+    Expanded(child:OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      onPressed:()=>_restart(challenge: daily, adventureMode: adventure, adventureLevel: level),
+      icon:const Icon(Icons.refresh),
+      label:const Text('RESTART'),
+    )),
+    const SizedBox(width:10),
+    Expanded(child:FilledButton.icon(
+      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFB03A), foregroundColor: const Color(0xFF3A2208), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      onPressed:()=>setState(()=>paused=!paused),
+      icon:const Icon(Icons.pause),
+      label:const Text('PAUSE'),
+    )),
   ]);
   Widget _overlay() {
     final adventureVictory = over && adventure && _objectivesComplete;
     final successfulFinish = over &&
         ((daily && score >= dailyTarget) || adventureVictory);
     return Positioned.fill(
-      child: Stack(
+      child: Material(
+        color: Colors.transparent,
+        child: Stack(
         children: [
           ColoredBox(color: Colors.black.withValues(alpha: .80)),
           Center(
@@ -1045,10 +1061,11 @@ class _GameScreenState extends State<GameScreen> {
               child: Container(
                 margin: const EdgeInsets.all(24),
                 padding: const EdgeInsets.all(23),
+                constraints: const BoxConstraints(maxWidth: 360),
                 decoration: BoxDecoration(
                   gradient: adventureVictory
                       ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8C542C), Color(0xFF633719), Color(0xFF3D2118)])
-                      : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [panel, const Color(0xFF171B2C)]),
+                      : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [navyPanel, navyDeep]),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: adventureVictory
@@ -1163,7 +1180,7 @@ class _GameScreenState extends State<GameScreen> {
                                 : 'GAME OVER')
                             : 'GAME PAUSED',
                         style: const TextStyle(
-                            fontWeight: FontWeight.w900, fontSize: 21),
+                            fontWeight: FontWeight.w900, fontSize: 21, color: Colors.white),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -1252,6 +1269,7 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
         ],
+        ),
       ),
     );
   }
@@ -1276,95 +1294,91 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() { _dragOverlay?.remove(); _dragOverlay = null; _musicPlayer.dispose().catchError((_) {}); _effectsPlayer.dispose().catchError((_) {}); tts.stop().catchError((_) {}); super.dispose(); }
 
-  Widget _homePage() => Scaffold(
-    body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(18,12,18,26),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      _header(),const SizedBox(height:18),
-      Container(padding:const EdgeInsets.fromLTRB(20,20,20,18),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF40368F),Color(0xFF202A55),Color(0xFF11192D)]),borderRadius:BorderRadius.circular(28),border:Border.all(color:const Color(0xFFA99AFF).withValues(alpha:.48)),boxShadow:const [BoxShadow(color:Color(0x553E32B8),blurRadius:26,offset:Offset(0,12))]),child:Stack(children:[
-        Positioned(right:-10,top:5,child:Opacity(opacity:.13,child:Icon(Icons.grid_4x4_rounded,size:142,color:Colors.white))),
-        Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[Container(width:38,height:38,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFD878),Color(0xFFE77D55)]),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.workspace_premium_rounded,color:Color(0xFF4A2C36),size:23)),const SizedBox(width:10),const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('THE ULTIMATE BLOCK PUZZLE',style:TextStyle(color:Color(0xFFFFD98A),fontSize:8,fontWeight:FontWeight.w900,letterSpacing:1)),Text('BLOCK MASTER',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900,letterSpacing:1))]),const Spacer(),IconButton(onPressed:_showHowToPlay,icon:const Icon(Icons.help_outline_rounded,color:Colors.white70))]),
-          const SizedBox(height:20),const Text('THINK. PLACE.\nBLAST YOUR WAY.',style:TextStyle(color:Colors.white,fontSize:27,height:1.06,fontWeight:FontWeight.w900,letterSpacing:.25)),
-          const SizedBox(height:8),const Text('Build smart combos, clear the board and become a block legend.',style:TextStyle(color:Color(0xFFD0D4EA),fontSize:11,height:1.45)),
-          const SizedBox(height:18),Row(children:[_collectibleToken(0,24),const SizedBox(width:8),_collectibleToken(1,24),const SizedBox(width:8),_collectibleToken(2,24),const Spacer(),Column(crossAxisAlignment:CrossAxisAlignment.end,children:[const Text('PERSONAL BEST',style:TextStyle(color:Color(0xFFBEC3DE),fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8)),Text('$best',style:const TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900))])]),
-        ]),
-      ])),
-      const SizedBox(height:22),Row(children:[const Text('CHOOSE YOUR ADVENTURE',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:.85)),const Spacer(),Text('GAME MODES',style:TextStyle(fontSize:8,color:muted,fontWeight:FontWeight.w900,letterSpacing:.8))]),
-      const SizedBox(height:11),
-      _modeCard('ADVENTURE','Travel through levels and collect rare relics.',Icons.explore_rounded,const Color(0xFF9B83FF),'MISSIONS • LEVEL MAP','CONTINUE JOURNEY',()=>setState(()=>choosingLevels=true)),
-      const SizedBox(height:11),
-      _modeCard('CLASSIC','Endless block puzzle. Beat your highest score.',Icons.all_inclusive_rounded,const Color(0xFF42D7B2),'ENDLESS • NO TIMER','PLAY NOW',()=>_restart()),
-      const SizedBox(height:14),
-      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFF151D30),borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white.withValues(alpha:.07))),child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[_featureTag(Icons.wifi_off_rounded,'OFFLINE'),_featureTag(Icons.hourglass_empty_rounded,'NO TIMER'),_featureTag(Icons.grid_4x4_rounded,'8 × 8 GRID')])),
-      const SizedBox(height:18),Row(children:[const Text('YOUR TREASURE CHEST',style:TextStyle(fontSize:11,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('$adventureRewards RELICS EARNED',style:const TextStyle(color:Color(0xFFFFC45C),fontSize:8,fontWeight:FontWeight.w900))]),
-      const SizedBox(height:10),Container(padding:const EdgeInsets.symmetric(vertical:14,horizontal:10),decoration:BoxDecoration(color:const Color(0xFF151D30),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFF8D83FF).withValues(alpha:.2))),child:Row(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:List.generate(3,(i)=>Column(children:[_collectibleToken(i,29),const SizedBox(height:6),Text(_collectibleName(i).toUpperCase(),style:TextStyle(color:_collectibleColor(i),fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.6))])))),
-    ]))),
+  Widget _logoBlocks() {
+    Widget cell(Color color, {double size = 30, Widget? child}) => SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _CandyBlockPainter(color: color), child: child ?? const SizedBox.expand()),
+    );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        cell(palette[5]), const SizedBox(width: 5), cell(palette[0], child: Center(child: _collectibleToken(0, 16))),
+      ]),
+      const SizedBox(height: 5),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        cell(palette[2]), const SizedBox(width: 5), cell(palette[3]), const SizedBox(width: 5), cell(palette[1], child: Center(child: _collectibleToken(1, 16))),
+      ]),
+      const SizedBox(height: 5),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        cell(palette[4]), const SizedBox(width: 5), cell(palette[5]), const SizedBox(width: 5), cell(palette[0]), const SizedBox(width: 5), cell(palette[2], child: Center(child: _collectibleToken(2, 16))),
+      ]),
+    ]);
+  }
+
+  Widget _playButton(String title, Color color, VoidCallback onTap) => SizedBox(
+    width: double.infinity,
+    height: 58,
+    child: FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        elevation: 0,
+      ),
+      child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+    ),
   );
 
-  Widget _featureTag(IconData icon, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, size: 13, color: const Color(0xFF9B8CFF)),
-    const SizedBox(width: 5),
-    Text(label, style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .5)),
-  ]);
-
-  Widget _modeCard(String title, String subtitle, IconData icon, Color color, String tag, String action, VoidCallback onTap) =>
-    Material(color: panel, borderRadius: BorderRadius.circular(22), child: InkWell(
-      onTap: onTap, borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .15), panel]),
-          border: Border.all(color: color.withValues(alpha: .35)),
-        ),
-        child: Row(children: [
-          Container(width: 56, height: 56,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .95), color.withValues(alpha: .55)]),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 13, offset: const Offset(0, 5))],
-            ),
-            child: Icon(icon, color: Colors.white, size: 29)),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tag, style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-            const SizedBox(height: 4),
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: TextStyle(color: muted, fontSize: 11, height: 1.3)),
-            const SizedBox(height: 9),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(action, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
-              const SizedBox(width: 5), Icon(Icons.arrow_forward_rounded, size: 13, color: color),
-            ]),
-          ])),
+  Widget _homePage() => Scaffold(
+    backgroundColor: navyBg,
+    body: SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+      child: Column(children: [
+        _header(),
+        const Spacer(),
+        _logoBlocks(),
+        const SizedBox(height: 18),
+        const Text('BLOCK MASTER', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+        const SizedBox(height: 8),
+        Text('BEST  $best', style: const TextStyle(color: Color(0xFFFFD15A), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _collectibleToken(0, 22), const SizedBox(width: 8), _collectibleToken(1, 22), const SizedBox(width: 8), _collectibleToken(2, 22),
         ]),
-      ),
-    ));
+        const Spacer(),
+        _playButton('ADVENTURE', palette[1], () => setState(() => choosingLevels = true)),
+        const SizedBox(height: 12),
+        _playButton('CLASSIC', palette[3], () => _restart()),
+        const SizedBox(height: 16),
+        Text('$adventureRewards RELICS EARNED', style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .6)),
+      ]),
+    )),
+  );
 
   Widget _levelsPage() => Scaffold(
+    backgroundColor: navyBg,
     body: SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back_rounded)),
-          const Expanded(child: Text('GEM ADVENTURE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .8))),
-          Text('WORLD 01', style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900)),
+          IconButton(onPressed: () => setState(() => choosingLevels = false), icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white)),
+          const Expanded(child: Text('ADVENTURE', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .8, color: Colors.white))),
+          IconButton(tooltip: 'Audio settings', onPressed: _showAudioSettings, icon: const Icon(Icons.settings_outlined, color: Colors.white)),
         ]),
         const SizedBox(height: 7),
         Container(
           padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B3287), Color(0xFF1B2446), Color(0xFF141C31)]),
+            color: navyDeep,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFF9D8DFF).withValues(alpha: .4)),
-            boxShadow: const [BoxShadow(color: Color(0x332D258A), blurRadius: 18, offset: Offset(0, 7))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('YOUR JOURNEY', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .6)),
                 SizedBox(height: 4),
-                Text('Your journey begins with the first gem.', style: TextStyle(color: Color(0xFFD0D2E9), fontSize: 9)),
+                Text('Collect hearts, stars and berries to clear each level.', style: TextStyle(color: Color(0xFFD5DCF5), fontSize: 9)),
               ])),
               _collectibleToken(0, 25), const SizedBox(width: 7), _collectibleToken(1, 25),
             ]),
@@ -1378,15 +1392,15 @@ class _GameScreenState extends State<GameScreen> {
             ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
               value: (completedLevels.length / 30).clamp(0.0, 1.0).toDouble(), minHeight: 7,
               backgroundColor: Colors.white.withValues(alpha: .13),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF68E0BE)),
+              valueColor: const AlwaysStoppedAnimation(Color(0xFFFFD15A)),
             )),
             const SizedBox(height: 7),
-            Text('$adventureRewards relic rewards collected', style: const TextStyle(color: Color(0xFFBFB6FF), fontSize: 9, fontWeight: FontWeight.w700)),
+            Text('$adventureRewards relic rewards collected', style: const TextStyle(color: Color(0xFFD5DCF5), fontSize: 9, fontWeight: FontWeight.w700)),
           ]),
         ),
         const SizedBox(height: 16),
         Row(children: [
-          const Text('CHOOSE YOUR LEVEL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8)),
+          const Text('CHOOSE YOUR LEVEL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8, color: Colors.white)),
           const Spacer(), Text('30 CHALLENGES', style: TextStyle(color: muted, fontSize: 8, fontWeight: FontWeight.w900)),
         ]),
         const SizedBox(height: 9),
@@ -1397,23 +1411,20 @@ class _GameScreenState extends State<GameScreen> {
             final number = index + 1;
             final locked = number > unlockedLevel;
             final complete = completedLevels.contains(number);
-            final tint = locked ? const Color(0xFF65708B) : (complete ? const Color(0xFF45D7B1) : const Color(0xFF9B8CFF));
+            final tint = locked ? navyEmpty : palette[index % palette.length];
             return Material(color: Colors.transparent, child: InkWell(
               onTap: locked ? null : () => _restart(adventureMode: true, adventureLevel: number),
-              borderRadius: BorderRadius.circular(17),
-              child: Ink(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: locked ? [const Color(0xFF20283A), const Color(0xFF151C2B)] : [tint.withValues(alpha: .28), const Color(0xFF171F33)]),
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: tint.withValues(alpha: locked ? .16 : .55), width: locked ? 1 : 1.4),
-                  boxShadow: locked ? [] : [BoxShadow(color: tint.withValues(alpha: .12), blurRadius: 12, offset: const Offset(0, 4))],
+              borderRadius: BorderRadius.circular(16),
+              child: CustomPaint(
+                painter: _CandyBlockPainter(color: tint),
+                child: SizedBox.expand(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(locked ? Icons.lock_rounded : (complete ? Icons.stars_rounded : Icons.favorite_rounded), color: Colors.white, size: 20),
+                    const SizedBox(height: 4),
+                    Text('$number', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 16)),
+                    Text(complete ? 'CLEARED' : (locked ? 'LOCKED' : 'PLAY'), style: const TextStyle(fontSize: 7, color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                  ]),
                 ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(locked ? Icons.lock_rounded : (complete ? Icons.stars_rounded : Icons.diamond_rounded), color: tint, size: 23),
-                  const SizedBox(height: 4),
-                  Text('$number', style: TextStyle(fontWeight: FontWeight.w900, color: locked ? muted : Colors.white, fontSize: 16)),
-                  Text(complete ? 'CLEARED' : (locked ? 'LOCKED' : 'PLAY'), style: TextStyle(fontSize: 7, color: tint, fontWeight: FontWeight.w900, letterSpacing: .5)),
-                ]),
               ),
             ));
           },
@@ -1426,12 +1437,13 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     if (!started) return AnimatedSwitcher(duration:const Duration(milliseconds:300),switchInCurve:Curves.easeOutCubic,switchOutCurve:Curves.easeInCubic,child:choosingLevels?KeyedSubtree(key:const ValueKey('adventure-levels'),child:_levelsPage()):KeyedSubtree(key:const ValueKey('main-menu'),child:_homePage()));
     final content=Scaffold(
-      body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(14,8,14,10),child:Column(children:[
+      backgroundColor: navyBg,
+      body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(14,4,14,10),child:Column(children:[
         _header(),
+        if(adventure) _objectiveHud() else _stats(),
+        if(adventure) ...[const SizedBox(height:2), _stats()],
         const SizedBox(height:6),
-        if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]),
-        const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
-        Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
+        Expanded(child:_board()),const SizedBox(height:6),_tray(),const SizedBox(height:4),_actions(),
       ]))),
     );
     return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){_exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
@@ -1534,7 +1546,7 @@ class _GemFlightEffectState extends State<_GemFlightEffect>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         boxShadow: [BoxShadow(
-                          color: const [Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF)][widget.flight.item].withValues(alpha: .7),
+                          color: const [Color(0xFFFF6B8A), Color(0xFFFFD15A), Color(0xFFFF7A6A)][widget.flight.item].withValues(alpha: .7),
                           blurRadius: 18,
                           spreadRadius: 2,
                         )],
@@ -1559,49 +1571,87 @@ class _GemTokenPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final colors = const [
-      [Color(0xFFFFB0C2), Color(0xFFFF376D), Color(0xFF8C123F)],
-      [Color(0xFFE6FFFF), Color(0xFF42D8FF), Color(0xFF1262C7)],
-      [Color(0xFFDAD5FF), Color(0xFF625A8C), Color(0xFF17152B)],
-    ][item];
-    final points = item == 0
-      ? [Offset(w*.5,h*.04),Offset(w*.91,h*.31),Offset(w*.78,h*.76),Offset(w*.5,h*.98),Offset(w*.22,h*.76),Offset(w*.09,h*.31)]
-      : item == 1
-      ? [Offset(w*.12,h*.28),Offset(w*.32,h*.06),Offset(w*.68,h*.06),Offset(w*.88,h*.28),Offset(w*.5,h*.96)]
-      : [Offset(w*.28,h*.04),Offset(w*.74,h*.12),Offset(w*.98,h*.48),Offset(w*.76,h*.86),Offset(w*.35,h*.98),Offset(w*.04,h*.62)];
-    final path = Path()..moveTo(points.first.dx,points.first.dy);
-    for(final p in points.skip(1)) { path.lineTo(p.dx,p.dy); }
-    path.close();
-    final fill = Paint()..shader=LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:colors).createShader(Offset.zero & size);
-    canvas.drawPath(path,fill);
-    canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=1.5..color=Colors.white.withValues(alpha:.8));
-    final facet=Paint()..style=PaintingStyle.stroke..strokeWidth=1.1..color=Colors.white.withValues(alpha:.62);
-    if(item==0) {
-      canvas.drawLine(Offset(w*.5,h*.04),Offset(w*.5,h*.98),facet);
-      canvas.drawLine(Offset(w*.09,h*.31),Offset(w*.5,h*.47),facet);
-      canvas.drawLine(Offset(w*.91,h*.31),Offset(w*.5,h*.47),facet);
-      canvas.drawLine(Offset(w*.22,h*.76),Offset(w*.5,h*.47),facet);
-      canvas.drawLine(Offset(w*.78,h*.76),Offset(w*.5,h*.47),facet);
-    } else if(item==1) {
-      canvas.drawLine(Offset(w*.12,h*.28),Offset(w*.5,h*.96),facet);
-      canvas.drawLine(Offset(w*.88,h*.28),Offset(w*.5,h*.96),facet);
-      canvas.drawLine(Offset(w*.32,h*.06),Offset(w*.5,h*.42),facet);
-      canvas.drawLine(Offset(w*.68,h*.06),Offset(w*.5,h*.42),facet);
-      canvas.drawLine(Offset(w*.12,h*.28),Offset(w*.88,h*.28),facet);
+    if (item == 0) {
+      final path = Path()
+        ..moveTo(w * .50, h * .88)
+        ..cubicTo(w * .08, h * .62, w * .02, h * .34, w * .24, h * .20)
+        ..cubicTo(w * .38, h * .10, w * .50, h * .24, w * .50, h * .34)
+        ..cubicTo(w * .50, h * .24, w * .62, h * .10, w * .76, h * .20)
+        ..cubicTo(w * .98, h * .34, w * .92, h * .62, w * .50, h * .88)
+        ..close();
+      canvas.drawPath(path, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF8AA8), Color(0xFFFF3D6E), Color(0xFFD01848)]).createShader(Offset.zero & size));
+      canvas.drawCircle(Offset(w * .34, h * .30), w * .08, Paint()..color = Colors.white.withValues(alpha: .85));
+    } else if (item == 1) {
+      final path = Path();
+      for (var i = 0; i < 5; i++) {
+        final angle = -math.pi / 2 + i * 2 * math.pi / 5;
+        final point = Offset(w * .5 + math.cos(angle) * w * .42, h * .52 + math.sin(angle) * h * .42);
+        if (i == 0) {
+          path.moveTo(point.dx, point.dy);
+        } else {
+          path.lineTo(point.dx, point.dy);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF1A8), Color(0xFFFFC43A), Color(0xFFE08A12)]).createShader(Offset.zero & size));
+      canvas.drawCircle(Offset(w * .40, h * .38), w * .07, Paint()..color = Colors.white.withValues(alpha: .8));
     } else {
-      canvas.drawLine(Offset(w*.28,h*.04),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.74,h*.12),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.98,h*.48),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.76,h*.86),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.35,h*.98),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.04,h*.62),Offset(w*.54,h*.48),facet);
-      canvas.drawLine(Offset(w*.28,h*.04),Offset(w*.35,h*.98),facet);
+      final berry = RRect.fromRectAndRadius(Rect.fromLTWH(w * .22, h * .28, w * .56, h * .62), Radius.circular(w * .28));
+      canvas.drawRRect(berry, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF7A72), Color(0xFFE23A3A), Color(0xFFB01E28)]).createShader(Offset.zero & size));
+      final leaf = Paint()..color = const Color(0xFF4CB84A);
+      canvas.drawOval(Rect.fromCenter(center: Offset(w * .38, h * .24), width: w * .22, height: h * .16), leaf);
+      canvas.drawOval(Rect.fromCenter(center: Offset(w * .62, h * .24), width: w * .22, height: h * .16), leaf);
+      canvas.drawOval(Rect.fromCenter(center: Offset(w * .50, h * .18), width: w * .18, height: h * .14), leaf);
+      final seed = Paint()..color = const Color(0xFFFFE08A);
+      for (final seedPoint in [Offset(w * .38, h * .48), Offset(w * .58, h * .52), Offset(w * .46, h * .64), Offset(w * .62, h * .70)]) {
+        canvas.drawCircle(seedPoint, w * .035, seed);
+      }
+      canvas.drawCircle(Offset(w * .36, h * .40), w * .06, Paint()..color = Colors.white.withValues(alpha: .7));
     }
-    canvas.drawCircle(Offset(w*.31,h*.22),w*.055,Paint()..color=Colors.white.withValues(alpha:.9));
   }
 
   @override
   bool shouldRepaint(covariant _GemTokenPainter oldDelegate) => oldDelegate.item != item;
+}
+
+class _CandyBlockPainter extends CustomPainter {
+  const _CandyBlockPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final radius = Radius.circular(size.shortestSide * .22);
+    final outer = RRect.fromRectAndRadius(Offset.zero & size, radius);
+    canvas.drawRRect(outer, Paint()..color = Color.lerp(color, Colors.black, .22)!);
+    final face = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .04, size.height * .03, size.width * .92, size.height * .86),
+      Radius.circular(size.shortestSide * .18),
+    );
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(color, Colors.white, .34)!,
+            color,
+            Color.lerp(color, Colors.black, .10)!,
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * .16, size.height * .10, size.width * .68, size.height * .22),
+        Radius.circular(size.shortestSide * .12),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: .28),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CandyBlockPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class GridPainter extends CustomPainter{
@@ -1609,8 +1659,8 @@ class GridPainter extends CustomPainter{
   final List<List<int>> board;final bool dark;
   @override
   void paint(Canvas canvas,Size size){
-    final cell=size.width/8;final empty=Paint()..color=(dark?const Color(0xFF1B1F2D):const Color(0xFFE5E8F2));
-    final border=Paint()..color=(dark?const Color(0xFF303548):const Color(0xFFD0D5E3))..style=PaintingStyle.stroke..strokeWidth=.6;
+    final cell=size.width/8;final empty=Paint()..color=navyEmpty;
+    final border=Paint()..color=navyDeep..style=PaintingStyle.stroke..strokeWidth=.6;
     for(var r=0;r<8;r++){for(var c=0;c<8;c++){
       final rect=Rect.fromLTWH(c*cell+2,r*cell+2,cell-4,cell-4);final rr=RRect.fromRectAndRadius(rect,Radius.circular(cell*.13));
       canvas.drawRRect(rr,empty);canvas.drawRRect(rr,border);
