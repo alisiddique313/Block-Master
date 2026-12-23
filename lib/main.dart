@@ -1460,7 +1460,7 @@ class _GameScreenState extends State<GameScreen> {
         NavigationDestination(icon:Icon(Icons.person_rounded),label:'Profile'),
       ]),
     );
-    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id)),if(paused||over)_overlay()]));
+    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
   }
 
 }
@@ -1503,40 +1503,44 @@ class _GemFlightEffectState extends State<_GemFlightEffect>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _curve,
-    builder: (context, child) {
-      final t = _curve.value;
-      final point = Offset.lerp(widget.flight.from, widget.flight.to, t)!;
-      final scale = t < .72 ? 1.0 - t * .25 : .82 + (t - .72) * .5;
-      return Positioned(
-        left: point.dx - 15,
-        top: point.dy - 15 - math.sin(t * math.pi) * 24,
-        child: IgnorePointer(
-          child: Opacity(
-            opacity: t > .86 ? (1 - t) / .14 : 1,
-            child: Transform.scale(
-              scale: scale,
-              child: SizedBox(
-                width: 30,
-                height: 30,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(
-                      color: const [Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF)][widget.flight.item].withValues(alpha: .7),
-                      blurRadius: 18,
-                      spreadRadius: 2,
-                    )],
+  Widget build(BuildContext context) => Positioned.fill(
+    child: AnimatedBuilder(
+      animation: _curve,
+      builder: (context, child) {
+        final t = _curve.value;
+        final point = Offset.lerp(widget.flight.from, widget.flight.to, t)!;
+        final scale = t < .72 ? 1.0 - t * .25 : .82 + (t - .72) * .5;
+        return Stack(children: [
+          Positioned(
+            left: point.dx - 15,
+            top: point.dy - 15 - math.sin(t * math.pi) * 24,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: t > .86 ? (1 - t) / .14 : 1,
+                child: Transform.scale(
+                  scale: scale,
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(
+                          color: const [Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF)][widget.flight.item].withValues(alpha: .7),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        )],
+                      ),
+                      child: CustomPaint(painter: _GemTokenPainter(item: widget.flight.item)),
+                    ),
                   ),
-                  child: CustomPaint(painter: _GemTokenPainter(item: widget.flight.item)),
                 ),
               ),
             ),
           ),
-        ),
-      );
-    },
+        ]);
+      },
+    ),
   );
 }
 
