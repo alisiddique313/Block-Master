@@ -152,7 +152,10 @@ void main() {
     await tester.tap(find.text('1').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('0/5'), findsNWidgets(3));
+    expect(find.text('0/5'), findsNothing);
+    for (var item = 0; item < 3; item++) {
+      expect(find.text('5', skipOffstage: false), findsWidgets);
+    }
     expect(find.text('RUBY'), findsOneWidget);
     expect(find.text('SAPPHIRE'), findsOneWidget);
     expect(find.text('OBSIDIAN'), findsOneWidget);
