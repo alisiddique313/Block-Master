@@ -1000,51 +1000,6 @@ class _GameScreenState extends State<GameScreen> {
     Expanded(child:OutlinedButton.icon(onPressed:()=>_restart(),icon:const Icon(Icons.refresh),label:const Text('RESTART'))),
     const SizedBox(width:10),Expanded(child:FilledButton.icon(onPressed:()=>setState(()=>paused=!paused),icon:const Icon(Icons.pause),label:const Text('PAUSE'))),
   ]);
-  Widget _page() {
-    if (tab == 1) {
-      final progress=(score/dailyTarget).clamp(0.0,1.0).toDouble();
-      return SingleChildScrollView(child:Padding(padding:const EdgeInsets.fromLTRB(2,16,2,24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        _sectionHeading('DAILY QUEST','A fresh challenge every day'),const SizedBox(height:14),
-        Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF3C286E),Color(0xFF1B2345),Color(0xFF111A2D)]),borderRadius:BorderRadius.circular(25),border:Border.all(color:const Color(0xFFB18AFF).withValues(alpha:.45)),boxShadow:const [BoxShadow(color:Color(0x443E2D9B),blurRadius:22,offset:Offset(0,9))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[const Expanded(child:Text('THE DAILY\nBLOCK RUSH',style:TextStyle(color:Colors.white,fontSize:25,height:1.05,fontWeight:FontWeight.w900))),Container(width:74,height:74,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFFFFD878),Color(0xFFE98A45)])),child:const Icon(Icons.bolt_rounded,color:Color(0xFF633B24),size:42))]),
-          const SizedBox(height:14),Text('Clear lines and reach $dailyTarget points to complete today’s mission.',style:const TextStyle(color:Color(0xFFD0D3E8),fontSize:12,height:1.45)),
-          const SizedBox(height:18),Row(children:[const Text('MISSION PROGRESS',style:TextStyle(color:Color(0xFFBEB4FF),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('$score / $dailyTarget',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:12))]),
-          const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:progress,minHeight:9,backgroundColor:Colors.white.withValues(alpha:.13),valueColor:const AlwaysStoppedAnimation(Color(0xFFFFC45C)))),
-          const SizedBox(height:17),Row(children:[const Icon(Icons.calendar_month_rounded,color:Color(0xFFFFD47B),size:17),const SizedBox(width:7),Text('${DateTime.now().day.toString().padLeft(2,'0')} / ${DateTime.now().month.toString().padLeft(2,'0')} / ${DateTime.now().year}',style:const TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.w700)),const Spacer(),const Text('REWARD  •  500 XP',style:TextStyle(color:Color(0xFFFFD47B),fontSize:9,fontWeight:FontWeight.w900))]),
-          const SizedBox(height:16),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_restart(challenge:true),icon:const Icon(Icons.play_arrow_rounded),label:const Text('PLAY DAILY CHALLENGE'),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFFC45C),foregroundColor:const Color(0xFF39244B),padding:const EdgeInsets.symmetric(vertical:14)))),
-        ])),
-        const SizedBox(height:18),_sectionHeading('DAILY RULES','Keep the board clear'),const SizedBox(height:10),
-        _infoTile(Icons.grid_4x4_rounded,'8 × 8 board','Plan every placement carefully.',const Color(0xFF8E83FF)),
-        _infoTile(Icons.all_inclusive_rounded,'No time limit','Take your time and find the best move.',const Color(0xFF42D7B2)),
-      ])));
-    }
-    if (tab == 2) {
-      return SingleChildScrollView(child:Padding(padding:const EdgeInsets.fromLTRB(2,16,2,24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        _sectionHeading('HALL OF FAME','Your best puzzle runs'),const SizedBox(height:14),
-        Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF47351F),Color(0xFF242039),Color(0xFF151B2C)]),borderRadius:BorderRadius.circular(23),border:Border.all(color:const Color(0xFFFFC45C).withValues(alpha:.38))),child:Row(children:[const Icon(Icons.emoji_events_rounded,color:Color(0xFFFFD36C),size:48),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('PERSONAL BEST',style:TextStyle(color:Color(0xFFFFD36C),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),Text('$best',style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900)),const Text('Keep playing to climb your own leaderboard.',style:TextStyle(color:Color(0xFFBEC4D6),fontSize:10))]))])),
-        const SizedBox(height:18),_sectionHeading('TOP RUNS','Saved on this device'),const SizedBox(height:8),
-        if(scores.isEmpty)_infoTile(Icons.sports_esports_rounded,'Your story starts here','Play a round and your top scores will appear here.',const Color(0xFF8E83FF)),
-        for(var i=0;i<scores.length;i++)Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),decoration:BoxDecoration(color:const Color(0xFF171F32),borderRadius:BorderRadius.circular(15),border:Border.all(color:i==0?const Color(0xFFFFC45C).withValues(alpha:.4):Colors.white.withValues(alpha:.06))),child:Row(children:[Container(width:34,height:34,decoration:BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:i==0?const [Color(0xFFFFDA7A),Color(0xFFCB8138)]:[const Color(0xFF59627F),const Color(0xFF303A56)])),child:Center(child:Text('${i+1}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))),const SizedBox(width:12),Expanded(child:Text(i==0?'Champion run':'Puzzle run',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),Text('${scores[i]} pts',style:const TextStyle(color:Color(0xFFFFD36C),fontWeight:FontWeight.w900))])),
-      ])));
-    }
-    return _profilePage();
-  }
-
-  Widget _sectionHeading(String title,String subtitle)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.9)),const SizedBox(height:3),Text(subtitle,style:TextStyle(color:muted,fontSize:10))]);
-  Widget _infoTile(IconData icon,String title,String detail,Color color)=>Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFF171F32),borderRadius:BorderRadius.circular(16),border:Border.all(color:color.withValues(alpha:.24))),child:Row(children:[Container(width:38,height:38,decoration:BoxDecoration(color:color.withValues(alpha:.15),borderRadius:BorderRadius.circular(12)),child:Icon(icon,color:color)),const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:11)),const SizedBox(height:3),Text(detail,style:TextStyle(color:muted,fontSize:10))]))]));
-  Widget _profilePage()=>SingleChildScrollView(child:Padding(padding:const EdgeInsets.fromLTRB(2,16,2,24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    _sectionHeading('PLAYER PROFILE','Your Block Master journey'),const SizedBox(height:14),
-    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF29245F),Color(0xFF17213B)]),borderRadius:BorderRadius.circular(24),border:Border.all(color:const Color(0xFF9A8CFF).withValues(alpha:.4))),child:Row(children:[Container(width:62,height:62,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFFFFD878),Color(0xFFE77D55)])),child:const Icon(Icons.person_rounded,color:Color(0xFF4C2C34),size:36)),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('BLOCK EXPLORER',style:TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w900)),SizedBox(height:4),Text('Offline player • Level up your skills',style:TextStyle(color:Color(0xFFC8C9E0),fontSize:10))])),const Icon(Icons.verified_rounded,color:Color(0xFF70E0BD),size:25)])),
-    const SizedBox(height:14),Row(children:[_profileStat('BEST SCORE','$best',const Color(0xFFFFC45C)),const SizedBox(width:8),_profileStat('LEVELS','$unlockedLevel',const Color(0xFF9B8CFF)),const SizedBox(width:8),_profileStat('RELICS','$adventureRewards',const Color(0xFF42D7B2))]),
-    const SizedBox(height:18),_sectionHeading('COLLECTION','Rare relics from your adventure'),const SizedBox(height:10),
-    Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:const Color(0xFF171F32),borderRadius:BorderRadius.circular(18)),child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:List.generate(3,(i)=>Column(children:[_collectibleToken(i,32),const SizedBox(height:7),Text(_collectibleName(i).toUpperCase(),style:TextStyle(color:_collectibleColor(i),fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.5))])))),
-    const SizedBox(height:18),_sectionHeading('PREFERENCES','Make the game yours'),const SizedBox(height:8),_infoTile(Icons.music_note_rounded,'Audio settings','Music, effects and voice announcements',const Color(0xFF8E83FF)),
-    FilledButton.icon(onPressed:_showAudioSettings,icon:const Icon(Icons.tune_rounded),label:const Text('OPEN SETTINGS')),
-    const SizedBox(height:8),OutlinedButton.icon(onPressed:widget.onTheme,icon:Icon(isDark?Icons.light_mode_rounded:Icons.dark_mode_rounded),label:Text(isDark?'SWITCH TO LIGHT THEME':'SWITCH TO DARK THEME')),
-    const SizedBox(height:8),TextButton.icon(onPressed:_showHowToPlay,icon:const Icon(Icons.help_outline_rounded),label:const Text('HOW TO PLAY')),
-  ])));
-  Widget _profileStat(String label,String value,Color color)=>Expanded(child:Container(padding:const EdgeInsets.symmetric(vertical:13,horizontal:5),decoration:BoxDecoration(color:const Color(0xFF171F32),borderRadius:BorderRadius.circular(14),border:Border.all(color:color.withValues(alpha:.24))),child:Column(children:[Text(label,style:TextStyle(color:color,fontSize:8,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900))])));
-
   Widget _overlay() {
     final adventureVictory = over && adventure && _objectivesComplete;
     final successfulFinish = over &&
@@ -1446,21 +1401,13 @@ class _GameScreenState extends State<GameScreen> {
     final content=Scaffold(
       body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(14,8,14,10),child:Column(children:[
         _header(),
-        if(tab==0)...[
-          const SizedBox(height:6),
-          if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]) else if(daily)const Text('DAILY CHALLENGE',style:TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
-          const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
-          Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
-        ] else Expanded(child:_page()),
+        const SizedBox(height:6),
+        if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]),
+        const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
+        Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
       ]))),
-      bottomNavigationBar:NavigationBar(height:66,backgroundColor:const Color(0xFF101729),indicatorColor:const Color(0xFF7768ED).withValues(alpha:.25),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
-        NavigationDestination(icon:Icon(Icons.grid_4x4_rounded),label:'Play'),
-        NavigationDestination(icon:Icon(Icons.calendar_today_rounded),label:'Daily'),
-        NavigationDestination(icon:Icon(Icons.emoji_events_rounded),label:'Scores'),
-        NavigationDestination(icon:Icon(Icons.person_rounded),label:'Profile'),
-      ]),
     );
-    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
+    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){_exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
   }
 
 }

@@ -44,6 +44,7 @@ void main() {
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
     expect(find.text('TOUCH & DRAG'), findsOneWidget);
     expect(find.text('Drag a block onto the glowing board'), findsOneWidget);
     expect(find.byKey(const ValueKey('tray-piece-0')), findsOneWidget);
@@ -161,6 +162,7 @@ void main() {
     );
     expect((seededRelicCell.decoration! as BoxDecoration).color, palette[4]);
     expect(find.text('SCORE'), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
