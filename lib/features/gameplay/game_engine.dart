@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import '../../core/shapes.dart';
 import '../adventure/adventure_levels.dart';
-import '../collectibles/collectible.dart';
 
 class TrayPiece {
   TrayPiece({
@@ -68,8 +67,9 @@ class GameEngine {
   List<List<int>> board = _emptyBoard();
   List<List<int>> relics = _emptyBoard();
   List<TrayPiece> tray = [];
-  List<int> collected = [0, 0, 0];
-  List<int> objectives = [5, 5, 5];
+  List<int> collected = [0, 0];
+  List<int> objectives = [10, 12];
+  List<int> activeCollectibles = [0, 1];
   int score = 0;
   int combo = 0;
   bool adventure = false;
@@ -82,6 +82,8 @@ class GameEngine {
     adventure = false;
     level = 1;
     objectives = [0, 0, 0];
+    collected = [0, 0, 0];
+    activeCollectibles = [0, 1, 2];
     _resetBoard();
     refillTray();
   }
@@ -90,8 +92,10 @@ class GameEngine {
     final config = adventureLevel(adventureLevelNumber);
     adventure = true;
     level = config.number;
+    activeCollectibles = List<int>.of(config.collectibleIds);
     objectives = List<int>.of(config.objectives);
-    _resetBoard();
+    collected = List<int>.filled(objectives.length, 0);
+    _resetBoard(keepCollectibles: true);
     for (final seed in config.seeds) {
       board[seed.row][seed.col] = seed.color;
       relics[seed.row][seed.col] = seed.relic;
@@ -99,10 +103,14 @@ class GameEngine {
     refillTray();
   }
 
-  void _resetBoard() {
+  void _resetBoard({bool keepCollectibles = false}) {
     board = _emptyBoard();
     relics = _emptyBoard();
-    collected = [0, 0, 0];
+    if (!keepCollectibles) {
+      collected = List<int>.filled(objectives.length, 0);
+    } else {
+      collected = List<int>.filled(objectives.length, 0);
+    }
     score = 0;
     combo = 0;
     tray = [];
@@ -110,16 +118,15 @@ class GameEngine {
 
   void refillTray() {
     tray = List.generate(3, (slot) => _dealPiece(slot));
-    _offerClassicRescueIfNeeded();
   }
 
   TrayPiece _dealPiece(int slot) {
     final shape = pieceShapes[random.nextInt(pieceShapes.length)];
     final items = List<int>.filled(shape.length, -1);
-    if (adventure && shape.isNotEmpty) {
-      items[random.nextInt(shape.length)] =
+    if (adventure && shape.isNotEmpty && activeCollectibles.isNotEmpty) {
+      items[random.nextInt(shape.length)] = activeCollectibles[
           (level + slot + collected.fold<int>(0, (a, b) => a + b)) %
-              collectibles.length;
+              activeCollectibles.length];
     }
     return TrayPiece(
       cells: shape,
@@ -128,31 +135,7 @@ class GameEngine {
     );
   }
 
-  int get emptyCellCount {
-    var empty = 0;
-    for (final row in board) {
-      for (final cell in row) {
-        if (cell < 0) empty++;
-      }
-    }
-    return empty;
-  }
-
   int get remainingTrayPieces => tray.where((piece) => !piece.isEmpty).length;
-
-  void _offerClassicRescueIfNeeded() {
-    if (adventure || emptyCellCount == 0) return;
-    final remaining = remainingTrayPieces;
-    if (remaining == 0 || remaining > 2) return;
-    if (hasMove()) return;
-    final slot = tray.indexWhere((piece) => !piece.isEmpty);
-    if (slot < 0) return;
-    tray[slot] = TrayPiece(
-      cells: singleCellShape,
-      color: tray[slot].color,
-      items: const [-1],
-    );
-  }
 
   bool fits(List<math.Point<int>> shape, int row, int col) {
     for (final point in shape) {
@@ -210,6 +193,7 @@ class GameEngine {
     if (!fits(piece.cells, row, col)) return _rejected();
 
     final placedCells = <int>{};
+    var lowestPlacedRow = row;
     for (var cell = 0; cell < piece.cells.length; cell++) {
       final point = piece.cells[cell];
       final r = row + point.y;
@@ -217,6 +201,7 @@ class GameEngine {
       board[r][c] = piece.color;
       relics[r][c] = cell < piece.items.length ? piece.items[cell] : -1;
       placedCells.add(r * size + c);
+      if (r > lowestPlacedRow) lowestPlacedRow = r;
     }
 
     var scoreDelta = piece.cells.length * 10;
@@ -243,17 +228,17 @@ class GameEngine {
     }
 
     final pickups = <CollectiblePickup>[];
-    if (adventure) {
+    if (adventure && (rows.isNotEmpty || cols.isNotEmpty)) {
       for (final cell in clearedCells) {
-        final item = relics[cell ~/ size][cell % size];
-        relics[cell ~/ size][cell % size] = -1;
-        if (item >= 0 &&
-            item < collected.length &&
-            collected[item] < objectives[item]) {
-          collected[item]++;
-          pickups.add(CollectiblePickup(item: item, cell: cell));
-        }
+        _collectRelicAt(cell ~/ size, cell % size, pickups);
       }
+      _collectRemainingBelow(
+        rows: rows,
+        cols: cols,
+        lowestPlacedRow: lowestPlacedRow,
+        clearedCells: clearedCells,
+        pickups: pickups,
+      );
     }
 
     var clearBonus = 0;
@@ -280,8 +265,6 @@ class GameEngine {
     tray[index] = piece.cleared();
     if (tray.every((entry) => entry.isEmpty)) {
       refillTray();
-    } else {
-      _offerClassicRescueIfNeeded();
     }
 
     final adventureComplete = adventure && objectivesComplete;
@@ -302,16 +285,52 @@ class GameEngine {
     );
   }
 
+  void _collectRelicAt(int row, int col, List<CollectiblePickup> pickups) {
+    final item = relics[row][col];
+    if (item < 0) return;
+    relics[row][col] = -1;
+    final slot = activeCollectibles.indexOf(item);
+    if (slot >= 0 &&
+        slot < collected.length &&
+        collected[slot] < objectives[slot]) {
+      collected[slot]++;
+      pickups.add(CollectiblePickup(item: item, cell: row * size + col));
+    }
+  }
+
+  void _collectRemainingBelow({
+    required List<int> rows,
+    required List<int> cols,
+    required int lowestPlacedRow,
+    required Set<int> clearedCells,
+    required List<CollectiblePickup> pickups,
+  }) {
+    final belowRow = rows.isNotEmpty ? rows.reduce(math.min) : lowestPlacedRow;
+    for (var r = belowRow + 1; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        final cell = r * size + c;
+        if (clearedCells.contains(cell)) continue;
+        if (board[r][c] < 0) continue;
+        _collectRelicAt(r, c, pickups);
+      }
+    }
+    if (rows.isEmpty && cols.isNotEmpty) {
+      return;
+    }
+  }
+
   bool get objectivesComplete {
     if (!adventure) return false;
-    for (var i = 0; i < collectibles.length; i++) {
+    for (var i = 0; i < objectives.length; i++) {
       if (collected[i] < objectives[i]) return false;
     }
     return true;
   }
 
-  int remaining(int item) =>
-      (objectives[item] - collected[item]).clamp(0, objectives[item]);
+  int remaining(int item) {
+    if (item < 0 || item >= objectives.length) return 0;
+    return (objectives[item] - collected[item]).clamp(0, objectives[item]);
+  }
 
   PlaceResult _rejected() => const PlaceResult(
         placed: false,

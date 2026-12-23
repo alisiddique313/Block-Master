@@ -13,30 +13,57 @@ class CollectiblePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final path = Path();
-    if (item == 0) {
-      path
-        ..moveTo(w * .50, h * .06)
-        ..lineTo(w * .90, h * .34)
-        ..lineTo(w * .74, h * .92)
-        ..lineTo(w * .26, h * .92)
-        ..lineTo(w * .10, h * .34)
-        ..close();
-    } else if (item == 1) {
-      path
-        ..moveTo(w * .50, h * .06)
-        ..lineTo(w * .92, h * .38)
-        ..lineTo(w * .50, h * .94)
-        ..lineTo(w * .08, h * .38)
-        ..close();
-    } else {
-      path
-        ..moveTo(w * .28, h * .08)
-        ..lineTo(w * .78, h * .16)
-        ..lineTo(w * .94, h * .52)
-        ..lineTo(w * .70, h * .92)
-        ..lineTo(w * .22, h * .86)
-        ..lineTo(w * .08, h * .42)
-        ..close();
+    switch (definition.type) {
+      case CollectibleType.ruby:
+        path
+          ..moveTo(w * .50, h * .08)
+          ..lineTo(w * .62, h * .36)
+          ..lineTo(w * .92, h * .38)
+          ..lineTo(w * .68, h * .56)
+          ..lineTo(w * .78, h * .88)
+          ..lineTo(w * .50, h * .70)
+          ..lineTo(w * .22, h * .88)
+          ..lineTo(w * .32, h * .56)
+          ..lineTo(w * .08, h * .38)
+          ..lineTo(w * .38, h * .36)
+          ..close();
+      case CollectibleType.amber:
+        path
+          ..moveTo(w * .50, h * .08)
+          ..lineTo(w * .90, h * .38)
+          ..lineTo(w * .74, h * .90)
+          ..lineTo(w * .26, h * .90)
+          ..lineTo(w * .10, h * .38)
+          ..close();
+      case CollectibleType.sapphire:
+        path
+          ..moveTo(w * .50, h * .06)
+          ..lineTo(w * .92, h * .38)
+          ..lineTo(w * .50, h * .94)
+          ..lineTo(w * .08, h * .38)
+          ..close();
+      case CollectibleType.emerald:
+        path
+          ..moveTo(w * .50, h * .08)
+          ..lineTo(w * .88, h * .28)
+          ..lineTo(w * .88, h * .72)
+          ..lineTo(w * .50, h * .92)
+          ..lineTo(w * .12, h * .72)
+          ..lineTo(w * .12, h * .28)
+          ..close();
+      case CollectibleType.amethyst:
+        path
+          ..moveTo(w * .50, h * .06)
+          ..lineTo(w * .84, h * .28)
+          ..lineTo(w * .72, h * .92)
+          ..lineTo(w * .28, h * .92)
+          ..lineTo(w * .16, h * .28)
+          ..close();
+      case CollectibleType.gold:
+        path.addOval(Rect.fromCircle(
+          center: Offset(w * .50, h * .50),
+          radius: w * .40,
+        ));
     }
     canvas.drawPath(
       path,
@@ -54,14 +81,8 @@ class CollectiblePainter extends CustomPainter {
         ..strokeWidth = 1.4
         ..color = Colors.white.withValues(alpha: .78),
     );
-    final facet = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..color = Colors.white.withValues(alpha: .55);
-    canvas.drawLine(Offset(w * .50, h * .08), Offset(w * .50, h * .90), facet);
-    canvas.drawLine(Offset(w * .12, h * .38), Offset(w * .88, h * .38), facet);
     canvas.drawCircle(
-      Offset(w * .34, h * .26),
+      Offset(w * .34, h * .28),
       w * .055,
       Paint()..color = Colors.white.withValues(alpha: .9),
     );
@@ -98,4 +119,50 @@ class CollectibleToken extends StatelessWidget {
       ),
     );
   }
+}
+
+class StoneBlockPainter extends CustomPainter {
+  const StoneBlockPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final radius = Radius.circular(size.shortestSide * .18);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, radius),
+      Paint()..color = const Color(0xFF6E7788),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * .05,
+          size.height * .04,
+          size.width * .90,
+          size.height * .86,
+        ),
+        Radius.circular(size.shortestSide * .14),
+      ),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFD5DBE4), Color(0xFF9AA3B2), Color(0xFF7C8594)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * .16,
+          size.height * .10,
+          size.width * .68,
+          size.height * .18,
+        ),
+        Radius.circular(size.shortestSide * .10),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: .28),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant StoneBlockPainter oldDelegate) => false;
 }

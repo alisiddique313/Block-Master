@@ -1,58 +1,62 @@
 import 'dart:math' as math;
 
+import '../collectibles/collectible.dart';
 import 'adventure_level.dart';
 
 const adventureLevelCount = 30;
 
-const _levelOneSeeds = <BoardSeed>[
-  BoardSeed(row: 0, col: 1, color: 4, relic: 0),
-  BoardSeed(row: 0, col: 5, color: 1, relic: 1),
-  BoardSeed(row: 1, col: 3, color: 2, relic: 2),
-  BoardSeed(row: 2, col: 6, color: 0, relic: -1),
-  BoardSeed(row: 3, col: 1, color: 5, relic: -1),
-  BoardSeed(row: 4, col: 4, color: 3, relic: 0),
-  BoardSeed(row: 5, col: 0, color: 2, relic: 1),
-  BoardSeed(row: 6, col: 6, color: 4, relic: 2),
-  BoardSeed(row: 7, col: 2, color: 1, relic: -1),
-];
+List<int> collectibleIdsForLevel(int level) {
+  final count = level < 8 ? 2 : 3;
+  final start = (level - 1) % collectibles.length;
+  return [
+    for (var i = 0; i < count; i++) (start + i) % collectibles.length,
+  ];
+}
+
+List<int> _objectivesFor(int level, int count) {
+  final base = 10 + level ~/ 2;
+  return [
+    for (var i = 0; i < count; i++) base + i * 2,
+  ];
+}
 
 AdventureLevel adventureLevel(int number) {
   final level = number.clamp(1, adventureLevelCount);
-  if (level == 1) {
-    return const AdventureLevel(
-      number: 1,
-      objectives: [5, 5, 5],
-      seeds: _levelOneSeeds,
-      reward: 3,
-    );
-  }
+  final collectibleIds = collectibleIdsForLevel(level);
   return AdventureLevel(
     number: level,
-    objectives: _objectivesFor(level),
-    seeds: _seedsFor(level),
+    collectibleIds: collectibleIds,
+    objectives: _objectivesFor(level, collectibleIds.length),
+    seeds: level == 1
+        ? _levelOneSeeds(collectibleIds)
+        : _seedsFor(level, collectibleIds),
     reward: 3 + (level ~/ 5),
   );
 }
 
-List<int> _objectivesFor(int level) {
-  if (level <= 8) return const [5, 5, 5];
-  if (level <= 16) {
-    return [5, 5, 5 + (level % 2)];
-  }
-  if (level <= 24) {
-    return [5 + (level % 2), 5, 6];
-  }
-  return [6, 6, 6];
+List<BoardSeed> _levelOneSeeds(List<int> collectibleIds) {
+  final first = collectibleIds[0];
+  final second = collectibleIds[1 % collectibleIds.length];
+  return <BoardSeed>[
+    BoardSeed(row: 0, col: 1, color: 4, relic: first),
+    BoardSeed(row: 0, col: 5, color: 1, relic: second),
+    BoardSeed(row: 1, col: 3, color: 2, relic: first),
+    BoardSeed(row: 2, col: 6, color: 0, relic: -1),
+    BoardSeed(row: 3, col: 1, color: 5, relic: -1),
+    BoardSeed(row: 4, col: 4, color: 3, relic: second),
+    BoardSeed(row: 5, col: 0, color: 2, relic: first),
+    BoardSeed(row: 6, col: 6, color: 4, relic: second),
+    BoardSeed(row: 7, col: 2, color: 1, relic: -1),
+  ];
 }
 
-List<BoardSeed> _seedsFor(int level) {
+List<BoardSeed> _seedsFor(int level, List<int> collectibleIds) {
   final random = math.Random(level * 7919);
   final occupied = <int>{};
   final seeds = <BoardSeed>[];
-  final fillCount = (7 + level ~/ 2).clamp(8, 18);
-  final relicCycle = <int>[0, 1, 2, -1, 0, 1, 2, -1, 0];
+  final fillCount = (10 + level ~/ 2).clamp(12, 22);
   var attempts = 0;
-  while (seeds.length < fillCount && attempts < 200) {
+  while (seeds.length < fillCount && attempts < 240) {
     attempts++;
     final row = random.nextInt(8);
     final col = random.nextInt(8);
@@ -62,12 +66,17 @@ List<BoardSeed> _seedsFor(int level) {
       occupied.remove(key);
       continue;
     }
+    final relic = seeds.length.isEven
+        ? collectibleIds[seeds.length % collectibleIds.length]
+        : (seeds.length % 3 == 0
+            ? collectibleIds[seeds.length % collectibleIds.length]
+            : -1);
     seeds.add(
       BoardSeed(
         row: row,
         col: col,
         color: random.nextInt(6),
-        relic: relicCycle[seeds.length % relicCycle.length],
+        relic: relic,
       ),
     );
   }

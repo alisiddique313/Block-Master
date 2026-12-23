@@ -174,7 +174,7 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
-  testWidgets('Adventure level starts with three collectible objectives',
+  testWidgets('Adventure level starts with level collectible objectives',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
@@ -187,18 +187,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('0/5'), findsNothing);
-    for (var item = 0; item < 3; item++) {
-      expect(
-          find.byKey(ValueKey('objective-remaining-$item-5')), findsOneWidget);
-    }
+    expect(
+        find.byKey(const ValueKey('objective-remaining-0-10')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('objective-remaining-1-12')), findsOneWidget);
     expect(find.text('RUBY'), findsOneWidget);
-    expect(find.text('SAPPHIRE'), findsOneWidget);
-    expect(find.text('OBSIDIAN'), findsOneWidget);
-    // Adventure starts with a pre-populated relic field; Classic remains empty.
+    expect(find.text('AMBER'), findsOneWidget);
+    expect(find.text('SAPPHIRE'), findsNothing);
+    // Adventure gem cells render as grey stones rather than candy blocks.
     final seededRelicCell = tester.widget<AnimatedContainer>(
       find.byKey(const ValueKey('board-cell-1')),
     );
-    expect((seededRelicCell.decoration! as BoxDecoration).color, palette[4]);
+    expect((seededRelicCell.decoration! as BoxDecoration).color, stoneGray);
     expect(find.text('SCORE'), findsOneWidget);
     expect(
         find.byWidgetPredicate(
@@ -207,9 +207,9 @@ void main() {
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Voice announcements'), findsOneWidget);
+    expect(find.text('Block drop sound'), findsOneWidget);
+    expect(find.text('Voice announcements'), findsNothing);
     expect(find.text('Background music'), findsNothing);
-    expect(find.text('Sound effects'), findsNothing);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
