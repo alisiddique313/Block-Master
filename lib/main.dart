@@ -1446,21 +1446,13 @@ class _GameScreenState extends State<GameScreen> {
     final content=Scaffold(
       body:SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(14,8,14,10),child:Column(children:[
         _header(),
-        if(tab==0)...[
-          const SizedBox(height:6),
-          if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]) else if(daily)const Text('DAILY CHALLENGE',style:TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
-          const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
-          Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
-        ] else Expanded(child:_page()),
+        const SizedBox(height:6),
+        if(adventure)Row(children:[const Icon(Icons.flag_rounded,color:Color(0xFFFFC45C),size:16),const SizedBox(width:5),Text('ADVENTURE  •  LEVEL $level',style:const TextStyle(color:Color(0xFFFFD477),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('COLLECT ALL 3 RELICS',style:TextStyle(color:muted,fontSize:8,fontWeight:FontWeight.w800))]),
+        const SizedBox(height:5),_stats(),if(adventure)...[_objectiveHud(),const SizedBox(height:4)],const SizedBox(height:5),
+        Expanded(flex: 10,child:_board()),const SizedBox(height:5),_tray(),const SizedBox(height:5),_actions(),
       ]))),
-      bottomNavigationBar:NavigationBar(height:66,backgroundColor:const Color(0xFF101729),indicatorColor:const Color(0xFF7768ED).withValues(alpha:.25),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const[
-        NavigationDestination(icon:Icon(Icons.grid_4x4_rounded),label:'Play'),
-        NavigationDestination(icon:Icon(Icons.calendar_today_rounded),label:'Daily'),
-        NavigationDestination(icon:Icon(Icons.emoji_events_rounded),label:'Scores'),
-        NavigationDestination(icon:Icon(Icons.person_rounded),label:'Profile'),
-      ]),
     );
-    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
+    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){_exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
   }
 
 }
