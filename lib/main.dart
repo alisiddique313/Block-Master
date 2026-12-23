@@ -334,7 +334,7 @@ class _GameScreenState extends State<GameScreen> {
         _celebrationLabel = combo >= 3 || cleared >= 3 ? 'FANTASTIC!' : (combo >= 2 || cleared >= 2 ? 'AMAZING!' : 'EXCELLENT!');
         _celebrationId++;
         _blastShakeId++;
-        for (final r in rows { for (var c=0;c<n;c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
+        for (final r in rows) { for (var c = 0; c < n; c++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         for (final c in cols) { for (var r=0;r<n;r++) { clearIndices.add(r * n + c); board[r][c] = -1; } }
         _clearingCells = clearIndices;
       } else { combo = 0; _clearingCells.clear(); }
@@ -881,9 +881,7 @@ class _GameScreenState extends State<GameScreen> {
           ),
         ),
         ),
-        ),
-      ),
-    );
+        );
   });
 
   Widget _tray() => Container(
