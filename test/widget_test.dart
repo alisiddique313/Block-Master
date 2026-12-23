@@ -180,9 +180,9 @@ void main() {
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Background music'), findsOneWidget);
-    expect(find.text('Sound effects'), findsOneWidget);
     expect(find.text('Voice announcements'), findsOneWidget);
+    expect(find.text('Background music'), findsNothing);
+    expect(find.text('Sound effects'), findsNothing);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

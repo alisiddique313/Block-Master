@@ -109,20 +109,49 @@ class GameEngine {
   }
 
   void refillTray() {
-    tray = List.generate(3, (slot) {
-      final shape = pieceShapes[random.nextInt(pieceShapes.length)];
-      final items = List<int>.filled(shape.length, -1);
-      if (adventure && shape.isNotEmpty) {
-        items[random.nextInt(shape.length)] =
-            (level + slot + collected.fold<int>(0, (a, b) => a + b)) %
-                collectibles.length;
+    tray = List.generate(3, (slot) => _dealPiece(slot));
+    _offerClassicRescueIfNeeded();
+  }
+
+  TrayPiece _dealPiece(int slot) {
+    final shape = pieceShapes[random.nextInt(pieceShapes.length)];
+    final items = List<int>.filled(shape.length, -1);
+    if (adventure && shape.isNotEmpty) {
+      items[random.nextInt(shape.length)] =
+          (level + slot + collected.fold<int>(0, (a, b) => a + b)) %
+              collectibles.length;
+    }
+    return TrayPiece(
+      cells: shape,
+      color: random.nextInt(6),
+      items: items,
+    );
+  }
+
+  int get emptyCellCount {
+    var empty = 0;
+    for (final row in board) {
+      for (final cell in row) {
+        if (cell < 0) empty++;
       }
-      return TrayPiece(
-        cells: shape,
-        color: random.nextInt(6),
-        items: items,
-      );
-    });
+    }
+    return empty;
+  }
+
+  int get remainingTrayPieces => tray.where((piece) => !piece.isEmpty).length;
+
+  void _offerClassicRescueIfNeeded() {
+    if (adventure || emptyCellCount == 0) return;
+    final remaining = remainingTrayPieces;
+    if (remaining == 0 || remaining > 2) return;
+    if (hasMove()) return;
+    final slot = tray.indexWhere((piece) => !piece.isEmpty);
+    if (slot < 0) return;
+    tray[slot] = TrayPiece(
+      cells: singleCellShape,
+      color: tray[slot].color,
+      items: const [-1],
+    );
   }
 
   bool fits(List<math.Point<int>> shape, int row, int col) {
@@ -249,7 +278,11 @@ class GameEngine {
 
     score += scoreDelta;
     tray[index] = piece.cleared();
-    if (tray.every((entry) => entry.isEmpty)) refillTray();
+    if (tray.every((entry) => entry.isEmpty)) {
+      refillTray();
+    } else {
+      _offerClassicRescueIfNeeded();
+    }
 
     final adventureComplete = adventure && objectivesComplete;
     final gameOver = adventureComplete || !hasMove();

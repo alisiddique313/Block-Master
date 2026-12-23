@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:block_master/core/shapes.dart';
 import 'package:block_master/features/adventure/adventure_levels.dart';
 import 'package:block_master/features/gameplay/game_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,9 +154,56 @@ void main() {
         items: const [-1, -1],
       ),
     ];
-    final result = engine.place(0, 0, 0);
-    expect(result.clearedLines, 0);
-    expect(result.gameOver, isTrue);
+    final rescued = engine.place(0, 0, 0);
+    expect(rescued.clearedLines, 0);
+    expect(rescued.gameOver, isFalse);
+    expect(
+      engine.tray.any((piece) => piece.cells.length == 1),
+      isTrue,
+    );
+    expect(engine.hasMove(), isTrue);
+  });
+
+  test('classic game over still happens when a fresh tray cannot fit', () {
+    final engine = GameEngine(random: math.Random(6))..startClassic();
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = 1;
+      }
+    }
+    for (var row = 0; row < 8; row++) {
+      engine.board[row][(row + 1) % 8] = -1;
+    }
+    engine.tray = [
+      TrayPiece(
+        cells: const [math.Point(0, 0), math.Point(1, 0)],
+        color: 0,
+        items: const [-1, -1],
+      ),
+      TrayPiece(
+        cells: const [math.Point(0, 0), math.Point(1, 0)],
+        color: 1,
+        items: const [-1, -1],
+      ),
+      TrayPiece(
+        cells: const [math.Point(0, 0), math.Point(0, 1)],
+        color: 2,
+        items: const [-1, -1],
+      ),
+    ];
+    expect(engine.remainingTrayPieces, 3);
+    expect(engine.hasMove(), isFalse);
+  });
+
+  test('piece set includes 3x3 and 2x4 blocks', () {
+    expect(pieceShapes.any((shape) => shape.length == 9), isTrue);
+    expect(
+      pieceShapes.any((shape) =>
+          shape.length == 8 &&
+          shape.map((cell) => cell.x).toSet().length == 4 &&
+          shape.map((cell) => cell.y).toSet().length == 2),
+      isTrue,
+    );
   });
 
   test('adventure level 1 keeps the original seeded relic cell', () {

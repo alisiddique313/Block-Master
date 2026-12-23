@@ -17,6 +17,7 @@ void main() {
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.byType(Scrollable), findsNothing);
 
     await tester.tap(find.text('CLASSIC'));
     await tester.pumpAndSettle();
@@ -43,6 +44,7 @@ void main() {
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.byType(Scrollable), findsNothing);
     await tester.tap(find.text('CLASSIC'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
