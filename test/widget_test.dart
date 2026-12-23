@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:block_master/main.dart';
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('COMBO'), findsOneWidget);
     expect(find.text('RESTART'), findsOneWidget);
     expect(find.text('PAUSE'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
     expect(find.text('TOUCH & DRAG'), findsOneWidget);
     expect(find.text('Drag a block onto the glowing board'), findsOneWidget);
     expect(find.byKey(const ValueKey('tray-piece-0')), findsOneWidget);
@@ -162,7 +162,7 @@ void main() {
     );
     expect((seededRelicCell.decoration! as BoxDecoration).color, palette[4]);
     expect(find.text('SCORE'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'NavigationBar'), findsNothing);
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
