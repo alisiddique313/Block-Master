@@ -100,6 +100,9 @@ class _GameScreenState extends State<GameScreen> {
   final List<int> collected = [0, 0, 0];
   int? previewRow, previewCol, previewIndex;
   final GlobalKey boardKey = GlobalKey();
+  final GlobalKey _gameStackKey = GlobalKey();
+  final List<GlobalKey> _objectiveKeys = List.generate(3, (_) => GlobalKey());
+  final List<_GemFlight> _gemFlights = [];
   final List<GlobalKey> _boardGeometryKeys = List.generate(3, (_) => GlobalKey());
   final List<GlobalKey> _trayPieceKeys = List.generate(3, (_) => GlobalKey());
   SharedPreferences? prefs;
@@ -165,10 +168,63 @@ class _GameScreenState extends State<GameScreen> {
     HapticFeedback.mediumImpact();
   }
   void _setupCollectibles() {
-    // Objectives now travel inside the offered block cells, never hidden
-    // underneath random empty board cells.
     collectibles = List.generate(n, (_) => List.filled(n, -1));
     collected.setAll(0, [0, 0, 0]);
+  }
+
+  // Adventure levels open with a small, readable relic field like a level-based
+  // block puzzle: the board is already alive, but every seeded row/column has
+  // enough gaps to keep the first moves flexible.
+  void _seedAdventureBoard() {
+    final seeds = <({int row, int col, int color, int relic})>[
+      (row: 0, col: 1, color: 4, relic: 0),
+      (row: 0, col: 5, color: 1, relic: 1),
+      (row: 1, col: 3, color: 2, relic: 2),
+      (row: 2, col: 6, color: 0, relic: -1),
+      (row: 3, col: 1, color: 5, relic: -1),
+      (row: 4, col: 4, color: 3, relic: 0),
+      (row: 5, col: 0, color: 2, relic: 1),
+      (row: 6, col: 6, color: 4, relic: 2),
+      (row: 7, col: 2, color: 1, relic: -1),
+    ];
+    for (final seed in seeds) {
+      board[seed.row][seed.col] = seed.color;
+      collectibles[seed.row][seed.col] = seed.relic;
+    }
+  }
+
+  void _spawnGemFlights(List<({int item, int cell})> pickups) {
+    if (!mounted || !adventure || pickups.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final root = _gameStackKey.currentContext?.findRenderObject() as RenderBox?;
+      final boardBox = boardKey.currentContext?.findRenderObject() as RenderBox?;
+      if (root == null || boardBox == null) return;
+      final rootOrigin = root.localToGlobal(Offset.zero);
+      final boardOrigin = boardBox.localToGlobal(Offset.zero);
+      final stride = boardCellUnit + _boardSpacing;
+      final flights = <_GemFlight>[];
+      for (final pickup in pickups) {
+        final objectiveBox = _objectiveKeys[pickup.item].currentContext?.findRenderObject() as RenderBox?;
+        if (objectiveBox == null) continue;
+        final row = pickup.cell ~/ n;
+        final col = pickup.cell % n;
+        final fromGlobal = boardOrigin + Offset(col * stride + boardCellUnit / 2, row * stride + boardCellUnit / 2);
+        final toGlobal = objectiveBox.localToGlobal(objectiveBox.size.center(Offset.zero));
+        flights.add(_GemFlight(
+          id: '${_placementAnimationId}_${pickup.cell}_${pickup.item}_${_gemFlights.length}',
+          item: pickup.item,
+          from: fromGlobal - rootOrigin,
+          to: toGlobal - rootOrigin,
+        ));
+      }
+      if (flights.isNotEmpty) setState(() => _gemFlights.addAll(flights));
+    });
+  }
+
+  void _removeGemFlight(String id) {
+    if (!mounted) return;
+    setState(() => _gemFlights.removeWhere((flight) => flight.id == id));
   }
   bool get _objectivesComplete => collected.every((count) => count >= 5);
   void _showAudioSettings() {
@@ -215,7 +271,7 @@ class _GameScreenState extends State<GameScreen> {
       dailyTarget = challenge ? 1200 + (DateTime.now().day % 5) * 200 : (300 + adventureLevel * 150);
       started = true; choosingLevels = false; selected = null; _hasPlacedAnyBlock = false; _newPieces(); tab = 0;
       previewRow = null; previewCol = null; previewIndex = null; previewRows.clear(); previewCols.clear();
-      if (adventureMode) _setupCollectibles();
+      if (adventureMode) { _setupCollectibles(); _seedAdventureBoard(); }
       else { collectibles = List.generate(n, (_) => List.filled(n, -1)); collected.setAll(0, [0, 0, 0]); }
     });
     _beep();
@@ -238,6 +294,7 @@ class _GameScreenState extends State<GameScreen> {
     final shape = pieces[index];
     if (!_fits(shape,row,col)) return;
     var cleared = 0;
+    final pickupFlights = <({int item, int cell})>[];
     final clearIndices = <int>{};
     final placedIndices = <int>{};
     setState(() {
@@ -264,6 +321,7 @@ class _GameScreenState extends State<GameScreen> {
         final item = collectibles[cell ~/ n][cell % n];
         if (item >= 0) {
           collected[item]++;
+          pickupFlights.add((item: item, cell: cell));
           collectibles[cell ~/ n][cell % n] = -1;
         }
       }
@@ -288,6 +346,7 @@ class _GameScreenState extends State<GameScreen> {
       if (score > best) { best = score; prefs?.setInt('best',best); }
       if ((adventure && _objectivesComplete) || (daily && score >= dailyTarget) || !_hasMove()) _finish();
     });
+    _spawnGemFlights(pickupFlights);
     Future<void>.delayed(const Duration(milliseconds: 430), () {
       if (mounted) setState(() => _justPlacedCells.clear());
     });
@@ -375,6 +434,7 @@ class _GameScreenState extends State<GameScreen> {
     final count = collected[item].clamp(0, 5);
     final color = _collectibleColor(item);
     return Container(
+      key: _objectiveKeys[item],
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
       decoration: BoxDecoration(
@@ -1400,9 +1460,88 @@ class _GameScreenState extends State<GameScreen> {
         NavigationDestination(icon:Icon(Icons.person_rounded),label:'Profile'),
       ]),
     );
-    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(children:[content,if(paused||over)_overlay()]));
+    return PopScope<Object?>(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop){if(tab!=0)setState(()=>tab=0);else _exitToMenu();}},child:Stack(key:_gameStackKey,clipBehavior:Clip.none,children:[content,if(paused||over)_overlay(),for(final flight in _gemFlights)_GemFlightEffect(key:ValueKey(flight.id),flight:flight,onComplete:()=>_removeGemFlight(flight.id))]));
   }
 
+}
+
+
+class _GemFlight {
+  const _GemFlight({required this.id, required this.item, required this.from, required this.to});
+  final String id;
+  final int item;
+  final Offset from;
+  final Offset to;
+}
+
+class _GemFlightEffect extends StatefulWidget {
+  const _GemFlightEffect({super.key, required this.flight, required this.onComplete});
+  final _GemFlight flight;
+  final VoidCallback onComplete;
+
+  @override
+  State<_GemFlightEffect> createState() => _GemFlightEffectState();
+}
+
+class _GemFlightEffectState extends State<_GemFlightEffect>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  )..forward().whenComplete(() {
+      if (mounted) widget.onComplete();
+    });
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOutCubic,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: AnimatedBuilder(
+      animation: _curve,
+      builder: (context, child) {
+        final t = _curve.value;
+        final point = Offset.lerp(widget.flight.from, widget.flight.to, t)!;
+        final scale = t < .72 ? 1.0 - t * .25 : .82 + (t - .72) * .5;
+        return Stack(children: [
+          Positioned(
+            left: point.dx - 15,
+            top: point.dy - 15 - math.sin(t * math.pi) * 24,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: t > .86 ? (1 - t) / .14 : 1,
+                child: Transform.scale(
+                  scale: scale,
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(
+                          color: const [Color(0xFFFF527A), Color(0xFF42D8FF), Color(0xFFB5A7FF)][widget.flight.item].withValues(alpha: .7),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        )],
+                      ),
+                      child: CustomPaint(painter: _GemTokenPainter(item: widget.flight.item)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]);
+      },
+    ),
+  );
 }
 
 class _GemTokenPainter extends CustomPainter {
