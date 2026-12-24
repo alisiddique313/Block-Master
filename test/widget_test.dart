@@ -209,23 +209,21 @@ void main() {
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
     expect(find.text('Sound effects'), findsOneWidget);
-    expect(find.text('Voice callouts'), findsOneWidget);
-    expect(find.text('Background music'), findsOneWidget);
+    expect(find.text('Voice callouts'), findsNothing);
+    expect(find.text('Background music'), findsNothing);
 
     final switches = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == 'Switch',
     );
-    expect(switches, findsNWidgets(3));
-    await tester.tap(switches.at(1));
-    await tester.pumpAndSettle();
-    await tester.tap(switches.at(2));
+    expect(switches, findsOneWidget);
+    await tester.tap(switches);
     await tester.pumpAndSettle();
 
     final store = ProgressStore();
     final snapshot = await store.load();
+    expect(snapshot.effectsEnabled, isFalse);
     expect(snapshot.musicEnabled, isFalse);
     expect(snapshot.voiceEnabled, isFalse);
-    expect(snapshot.effectsEnabled, isTrue);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
