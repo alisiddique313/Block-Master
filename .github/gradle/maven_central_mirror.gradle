@@ -1,0 +1,69 @@
+// CI-only Gradle init script.
+// GitHub-hosted runners share egress IPs, and Maven Central answers those
+// addresses with HTTP 429. Rewriting Central URLs to Google's mirror keeps
+// plugin and dependency resolution off the throttled host. Maven Central
+// stays last so artifacts that have not reached the mirror yet can still
+// resolve.
+
+def centralUrl = ~/^https:\/\/(repo\.maven\.apache\.org|repo1\.maven\.org)\/maven2\/?/
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def fallbackName = 'mavenCentralBehindMirror'
+
+def addCentralFallback = { RepositoryHandler repositories ->
+    repositories.maven { repository ->
+        name = fallbackName
+        url = 'https://repo.maven.apache.org/maven2/'
+        if (repository.hasProperty('allowInsecureContinueWhenDisabled')) {
+            repository.allowInsecureContinueWhenDisabled.set(true)
+        }
+    }
+}
+
+def routeCentralThroughMirror = { RepositoryHandler repositories ->
+    def addedFallback = false
+    repositories.all { repository ->
+        if (repository.name == fallbackName) {
+            return
+        }
+        if (repository instanceof MavenArtifactRepository) {
+            def url = repository.url.toString()
+            if (url =~ centralUrl) {
+                repository.url = url.replaceFirst(centralUrl, mirrorUrl)
+                if (!addedFallback) {
+                    addedFallback = true
+                    addCentralFallback(repositories)
+                    return
+                }
+            }
+        }
+        def last = repositories.findByName(fallbackName)
+        if (addedFallback && last != null && !repositories.last().is(last)) {
+            repositories.remove(last)
+            repositories.add(last)
+        }
+    }
+}
+
+beforeSettings { settings ->
+    routeCentralThroughMirror(settings.buildscript.repositories)
+    routeCentralThroughMirror(settings.pluginManagement.repositories)
+    routeCentralThroughMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+settingsEvaluated { settings ->
+    // Flutter's included Gradle plugin build declares no plugin repositories,
+    // so Gradle falls back to the Plugin Portal and follows redirects to
+    // Maven Central. Put the mirror in front of the portal for those builds.
+    if (settings.pluginManagement.repositories.isEmpty()) {
+        settings.pluginManagement.repositories { repositories ->
+            maven { url = mirrorUrl }
+            addCentralFallback(repositories)
+            gradlePluginPortal()
+        }
+    }
+}
+
+allprojects { project ->
+    routeCentralThroughMirror(project.buildscript.repositories)
+    routeCentralThroughMirror(project.repositories)
+}
