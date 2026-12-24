@@ -18,6 +18,12 @@ class TrayPiece {
 
   TrayPiece cleared() =>
       TrayPiece(cells: const [], color: color, items: const []);
+
+  TrayPiece filledWithCollectible(int item) => TrayPiece(
+        cells: cells,
+        color: color,
+        items: List<int>.filled(cells.length, item),
+      );
 }
 
 class CollectiblePickup {
@@ -117,11 +123,31 @@ class GameEngine {
   }
 
   void refillTray() {
-    tray = List.generate(3, (slot) => _dealPiece(slot));
+    final pool = _smartShapePool();
+    tray = List.generate(3, (slot) => _dealPiece(slot, pool));
+    if (pool.isNotEmpty && tray.every((piece) => !_fitsAnywhere(piece.cells))) {
+      tray[0] = _dealPiece(0, pool);
+    }
   }
 
-  TrayPiece _dealPiece(int slot) {
-    final shape = pieceShapes[random.nextInt(pieceShapes.length)];
+  List<List<math.Point<int>>> _smartShapePool() {
+    final fitting = [
+      for (final shape in pieceShapes)
+        if (_fitsAnywhere(shape)) shape,
+    ];
+    if (fitting.isEmpty) return const [];
+
+    final space = _readBoardSpace();
+    final matched = [
+      for (final shape in fitting)
+        if (_shapeMatchesSpace(shape, space)) shape,
+    ];
+    return matched.isNotEmpty ? matched : fitting;
+  }
+
+  TrayPiece _dealPiece(int slot, List<List<math.Point<int>>> pool) {
+    final choices = pool.isEmpty ? pieceShapes : pool;
+    final shape = choices[random.nextInt(choices.length)];
     final items = List<int>.filled(shape.length, -1);
     if (adventure && shape.isNotEmpty && activeCollectibles.isNotEmpty) {
       items[random.nextInt(shape.length)] = activeCollectibles[
@@ -133,6 +159,111 @@ class GameEngine {
       color: random.nextInt(6),
       items: items,
     );
+  }
+
+  bool _fitsAnywhere(List<math.Point<int>> shape) {
+    for (var row = 0; row < size; row++) {
+      for (var col = 0; col < size; col++) {
+        if (fits(shape, row, col)) return true;
+      }
+    }
+    return false;
+  }
+
+  _BoardSpace _readBoardSpace() {
+    var emptyCells = 0;
+    var maxRowGap = 0;
+    var maxColGap = 0;
+    var largestRegion = 0;
+    final seen = List.generate(size, (_) => List.filled(size, false));
+
+    for (var row = 0; row < size; row++) {
+      var run = 0;
+      for (var col = 0; col < size; col++) {
+        if (board[row][col] < 0) {
+          emptyCells++;
+          run++;
+          if (run > maxRowGap) maxRowGap = run;
+        } else {
+          run = 0;
+        }
+      }
+    }
+    for (var col = 0; col < size; col++) {
+      var run = 0;
+      for (var row = 0; row < size; row++) {
+        if (board[row][col] < 0) {
+          run++;
+          if (run > maxColGap) maxColGap = run;
+        } else {
+          run = 0;
+        }
+      }
+    }
+    for (var row = 0; row < size; row++) {
+      for (var col = 0; col < size; col++) {
+        if (board[row][col] >= 0 || seen[row][col]) continue;
+        largestRegion = math.max(
+          largestRegion,
+          _floodEmptyRegion(row, col, seen),
+        );
+      }
+    }
+    return _BoardSpace(
+      emptyCells: emptyCells,
+      maxRowGap: maxRowGap,
+      maxColGap: maxColGap,
+      largestRegion: largestRegion,
+    );
+  }
+
+  int _floodEmptyRegion(int startRow, int startCol, List<List<bool>> seen) {
+    final queue = <math.Point<int>>[math.Point(startCol, startRow)];
+    seen[startRow][startCol] = true;
+    var count = 0;
+    while (queue.isNotEmpty) {
+      final cell = queue.removeLast();
+      count++;
+      for (final delta in const [
+        math.Point(1, 0),
+        math.Point(-1, 0),
+        math.Point(0, 1),
+        math.Point(0, -1),
+      ]) {
+        final row = cell.y + delta.y;
+        final col = cell.x + delta.x;
+        if (row < 0 ||
+            col < 0 ||
+            row >= size ||
+            col >= size ||
+            seen[row][col] ||
+            board[row][col] >= 0) {
+          continue;
+        }
+        seen[row][col] = true;
+        queue.add(math.Point(col, row));
+      }
+    }
+    return count;
+  }
+
+  bool _shapeMatchesSpace(
+    List<math.Point<int>> shape,
+    _BoardSpace space,
+  ) {
+    if (shape.isEmpty) return false;
+    final width = shape.map((cell) => cell.x).reduce(math.max) -
+        shape.map((cell) => cell.x).reduce(math.min) +
+        1;
+    final height = shape.map((cell) => cell.y).reduce(math.max) -
+        shape.map((cell) => cell.y).reduce(math.min) +
+        1;
+    if (shape.length > space.largestRegion) return false;
+    if (width > space.maxRowGap && height > space.maxColGap) return false;
+    if (space.emptyCells <= 10) return shape.length <= 3;
+    if (space.emptyCells <= 18) return shape.length <= 5;
+    if (space.largestRegion < 9) return shape.length < 9;
+    return true;
   }
 
   int get remainingTrayPieces => tray.where((piece) => !piece.isEmpty).length;
@@ -263,6 +394,9 @@ class GameEngine {
 
     score += scoreDelta;
     tray[index] = piece.cleared();
+    if (adventure && (rows.isNotEmpty || cols.isNotEmpty)) {
+      _fillLeftoverTrayCollectables();
+    }
     if (tray.every((entry) => entry.isEmpty)) {
       refillTray();
     }
@@ -283,6 +417,22 @@ class GameEngine {
       adventureComplete: adventureComplete,
       gameOver: gameOver,
     );
+  }
+
+  void _fillLeftoverTrayCollectables() {
+    for (var i = 0; i < tray.length; i++) {
+      final piece = tray[i];
+      if (piece.isEmpty) continue;
+      var item = -1;
+      for (final value in piece.items) {
+        if (value >= 0) {
+          item = value;
+          break;
+        }
+      }
+      if (item < 0) continue;
+      tray[i] = piece.filledWithCollectible(item);
+    }
   }
 
   void _collectRelicAt(int row, int col, List<CollectiblePickup> pickups) {
@@ -346,4 +496,18 @@ class GameEngine {
         adventureComplete: false,
         gameOver: false,
       );
+}
+
+class _BoardSpace {
+  const _BoardSpace({
+    required this.emptyCells,
+    required this.maxRowGap,
+    required this.maxColGap,
+    required this.largestRegion,
+  });
+
+  final int emptyCells;
+  final int maxRowGap;
+  final int maxColGap;
+  final int largestRegion;
 }

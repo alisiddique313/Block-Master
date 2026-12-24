@@ -3,7 +3,7 @@
 An offline-first Flutter block puzzle for Android and iOS.
 
 ## Features
-- Classic 8×8 block puzzle with a wider 1–5 cell piece set, direct touch dragging, and tap-to-place controls.
+- Classic 8×8 block puzzle with a 1–9 cell piece set, no 2×4 or 4×2 rectangles, and tray pieces matched to the empty space left after each refill.
 - Score, personal best, line clears, combo multipliers, and blast effects.
 - Adventure mode with 30 distinct layouts, Ruby/Sapphire/Obsidian objectives, and saved unlocks.
 - Pause, resume, restart, audio settings, and offline local progress.

@@ -189,6 +189,102 @@ void main() {
     expect(result.pickups, isNotEmpty);
   });
 
+  test('adventure blast fills leftover tray pieces with their collectable', () {
+    final engine = GameEngine(random: math.Random(13))..startAdventure(1);
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = -1;
+        engine.relics[row][col] = -1;
+      }
+    }
+    for (var col = 0; col < 7; col++) {
+      engine.board[0][col] = 1;
+    }
+    final gem = engine.activeCollectibles[0];
+    engine.tray = [
+      TrayPiece(cells: const [math.Point(0, 0)], color: 0, items: const [-1]),
+      TrayPiece(
+        cells: const [
+          math.Point(0, 0),
+          math.Point(1, 0),
+          math.Point(0, 1),
+          math.Point(1, 1),
+        ],
+        color: 1,
+        items: [-1, gem, -1, -1],
+      ),
+      TrayPiece(
+        cells: const [math.Point(0, 0), math.Point(1, 0)],
+        color: 2,
+        items: const [-1, -1],
+      ),
+    ];
+    final result = engine.place(0, 0, 7);
+    expect(result.rows, [0]);
+    expect(engine.tray[1].items, [gem, gem, gem, gem]);
+    expect(engine.tray[2].items, [-1, -1]);
+  });
+
+  test('adventure quiet place does not fill leftover tray collectables', () {
+    final engine = GameEngine(random: math.Random(14))..startAdventure(1);
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = -1;
+        engine.relics[row][col] = -1;
+      }
+    }
+    final gem = engine.activeCollectibles[0];
+    engine.tray = [
+      TrayPiece(cells: const [math.Point(0, 0)], color: 0, items: const [-1]),
+      TrayPiece(
+        cells: const [
+          math.Point(0, 0),
+          math.Point(1, 0),
+          math.Point(0, 1),
+          math.Point(1, 1),
+        ],
+        color: 1,
+        items: [-1, gem, -1, -1],
+      ),
+      TrayPiece(
+        cells: const [math.Point(0, 0)],
+        color: 2,
+        items: const [-1],
+      ),
+    ];
+    final result = engine.place(0, 6, 6);
+    expect(result.clearedLines, 0);
+    expect(engine.tray[1].items, [-1, gem, -1, -1]);
+  });
+
+  test('classic blast does not fill leftover tray collectables', () {
+    final engine = GameEngine(random: math.Random(15))..startClassic();
+    for (var col = 0; col < 7; col++) {
+      engine.board[0][col] = 1;
+    }
+    engine.tray = [
+      TrayPiece(cells: const [math.Point(0, 0)], color: 0, items: const [-1]),
+      TrayPiece(
+        cells: const [
+          math.Point(0, 0),
+          math.Point(1, 0),
+          math.Point(0, 1),
+          math.Point(1, 1),
+        ],
+        color: 1,
+        items: const [-1, 0, -1, -1],
+      ),
+      TrayPiece(
+        cells: const [math.Point(0, 0)],
+        color: 2,
+        items: const [-1],
+      ),
+    ];
+    final result = engine.place(0, 0, 7);
+    expect(result.rows, [0]);
+    expect(engine.tray[1].items, [-1, 0, -1, -1]);
+  });
+
   test('classic game over still happens when a fresh tray cannot fit', () {
     final engine = GameEngine(random: math.Random(6))..startClassic();
     for (var row = 0; row < 8; row++) {
@@ -220,15 +316,89 @@ void main() {
     expect(engine.hasMove(), isFalse);
   });
 
-  test('piece set includes 3x3 and 2x4 blocks', () {
+  test('piece set includes 3x3 and excludes 2x4 and 4x2 blocks', () {
     expect(pieceShapes.any((shape) => shape.length == 9), isTrue);
     expect(
       pieceShapes.any((shape) =>
           shape.length == 8 &&
           shape.map((cell) => cell.x).toSet().length == 4 &&
           shape.map((cell) => cell.y).toSet().length == 2),
+      isFalse,
+    );
+    expect(
+      pieceShapes.any((shape) =>
+          shape.length == 8 &&
+          shape.map((cell) => cell.x).toSet().length == 2 &&
+          shape.map((cell) => cell.y).toSet().length == 4),
+      isFalse,
+    );
+  });
+
+  test('refill deals pieces that fit the empty space left on the board', () {
+    final engine = GameEngine(random: math.Random(21))..startClassic();
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = 1;
+      }
+    }
+    engine.board[7][5] = -1;
+    engine.board[7][6] = -1;
+    engine.board[7][7] = -1;
+    engine.tray = [
+      TrayPiece(cells: const [math.Point(0, 0)], color: 0, items: const [-1]),
+      TrayPiece(cells: const [], color: 1, items: const []),
+      TrayPiece(cells: const [], color: 2, items: const []),
+    ];
+    final placed = engine.place(0, 7, 5);
+    expect(placed.placed, isTrue);
+    expect(engine.tray, hasLength(3));
+    final emptyCells =
+        engine.board.expand((row) => row).where((cell) => cell < 0).length;
+    expect(emptyCells, greaterThan(0));
+    expect(
+      engine.tray.every((piece) {
+        if (piece.cells.length > emptyCells) return false;
+        for (var row = 0; row < 8; row++) {
+          for (var col = 0; col < 8; col++) {
+            if (engine.fits(piece.cells, row, col)) return true;
+          }
+        }
+        return false;
+      }),
       isTrue,
     );
+  });
+
+  test('tight leftover holes get small matching tray pieces', () {
+    final engine = GameEngine(random: math.Random(22))..startClassic();
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 8; col++) {
+        engine.board[row][col] = 1;
+      }
+      engine.board[row][row] = -1;
+    }
+    engine.board[3][6] = -1;
+    engine.tray = [
+      TrayPiece(cells: const [math.Point(0, 0)], color: 0, items: const [-1]),
+      TrayPiece(cells: const [], color: 1, items: const []),
+      TrayPiece(cells: const [], color: 2, items: const []),
+    ];
+    final placed = engine.place(0, 3, 6);
+    expect(placed.placed, isTrue);
+    expect(placed.clearedLines, 0);
+    expect(
+      engine.tray.every((piece) {
+        if (piece.cells.length != 1) return false;
+        for (var row = 0; row < 8; row++) {
+          for (var col = 0; col < 8; col++) {
+            if (engine.fits(piece.cells, row, col)) return true;
+          }
+        }
+        return false;
+      }),
+      isTrue,
+    );
+    expect(engine.hasMove(), isTrue);
   });
 
   test('adventure level 1 keeps the original seeded relic cell', () {
