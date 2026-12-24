@@ -7,7 +7,7 @@ An offline-first Flutter block puzzle for Android and iOS.
 - Score, personal best, line clears, combo multipliers, and blast effects.
 - Adventure mode with 30 distinct layouts, Ruby/Sapphire/Obsidian objectives, and saved unlocks.
 - Pause, resume, restart, audio settings, and offline local progress.
-- Haptic feedback plus optional music, sound effects, and voice callouts.
+- Haptic feedback plus optional block drop and line blast sounds.
 - GitHub Actions CI for formatting, analysis, tests, Android APK and unsigned iOS build.
 - GitHub Release workflow publishes an Android APK after app changes reach main.
 

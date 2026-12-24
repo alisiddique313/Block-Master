@@ -22,7 +22,7 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
+class _GameScreenState extends State<GameScreen> {
   static const n = 8;
   final GameEngine engine = GameEngine();
   final AudioService audio = AudioService();
@@ -47,8 +47,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   int? selected;
   double boardCellUnit = 18;
   bool get effectsEnabled => audio.effectsEnabled;
-  bool get musicEnabled => audio.musicEnabled;
-  bool get voiceEnabled => audio.voiceEnabled;
   int _sessionId = 0;
   int _scorePopup = 0;
   final List<Timer> _timers = [];
@@ -85,19 +83,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _load();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      audio.resumeMusic();
-    } else if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      audio.pauseMusic();
-    }
   }
 
   Future<void> _load() async {
@@ -108,17 +94,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     completedLevels = snapshot.completedLevels;
     adventureRewards = snapshot.adventureRewards;
     audio.effectsEnabled = snapshot.effectsEnabled;
-    audio.musicEnabled = snapshot.musicEnabled;
-    audio.voiceEnabled = snapshot.voiceEnabled;
     await audio.init();
     if (mounted) setState(() {});
   }
 
   void _saveAudioSettings() {
     progress.saveAudio(
-      musicEnabled: audio.musicEnabled,
+      musicEnabled: false,
       effectsEnabled: audio.effectsEnabled,
-      voiceEnabled: audio.voiceEnabled,
+      voiceEnabled: false,
     );
   }
 
@@ -128,35 +112,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   void _playPlaceAudio(PlaceResult result) {
-    final callouts = <String>[];
-    if (result.pickups.isNotEmpty) {
-      audio.playCollect();
-      callouts.add('Gem collected!');
-    }
     if (result.clearedLines > 0) {
       HapticFeedback.mediumImpact();
-      if (result.combo >= 2) {
-        audio.playCombo();
-        callouts.add('Combo ${result.combo}!');
-      } else {
-        audio.playBlast();
-      }
-      if (result.celebration.isNotEmpty) {
-        callouts.add(result.celebration);
-      }
-    }
-    if (result.gameOver) {
-      final victory = adventure && result.adventureComplete;
-      if (victory) {
-        audio.playVictory();
-        callouts.add('Level cleared!');
-      } else {
-        audio.playGameOver();
-        callouts.add('Game over!');
-      }
-    }
-    if (callouts.isNotEmpty) {
-      audio.speak(callouts.join(' '));
+      audio.playBlast();
     }
   }
 
@@ -260,37 +218,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                               fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                       SwitchListTile(
                           title: const Text('Sound effects'),
-                          subtitle: const Text(
-                              'Drops, blasts, combos, gems and endings'),
+                          subtitle:
+                              const Text('Block drop and line blast sounds'),
                           value: effectsEnabled,
                           onChanged: (v) {
                             setState(() {
                               audio.effectsEnabled = v;
-                            });
-                            _saveAudioSettings();
-                            refresh(() {});
-                          }),
-                      SwitchListTile(
-                          title: const Text('Background music'),
-                          subtitle:
-                              const Text('Loop the ambient Block Master track'),
-                          value: musicEnabled,
-                          onChanged: (v) {
-                            setState(() {
-                              audio.musicEnabled = v;
-                            });
-                            audio.syncMusic();
-                            _saveAudioSettings();
-                            refresh(() {});
-                          }),
-                      SwitchListTile(
-                          title: const Text('Voice callouts'),
-                          subtitle: const Text(
-                              'Spoken combo, celebration and end-of-game lines'),
-                          value: voiceEnabled,
-                          onChanged: (v) {
-                            setState(() {
-                              audio.voiceEnabled = v;
                             });
                             _saveAudioSettings();
                             refresh(() {});
@@ -1573,7 +1506,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _sessionId++;
-    WidgetsBinding.instance.removeObserver(this);
     _cancelTimers();
     _dragOverlay?.remove();
     _dragOverlay = null;
