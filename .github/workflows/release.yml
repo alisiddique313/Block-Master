@@ -26,6 +26,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Route Gradle Maven Central downloads through a mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven_central_mirror.gradle "$HOME/.gradle/init.d/"
       - run: flutter create --platforms=android --project-name block_master --org com.alisiddique313 .
       - name: Add Maven Central mirror for Gradle plugin resolution
         shell: bash

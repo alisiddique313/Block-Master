@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:block_master/features/progression/progress_store.dart';
 import 'package:block_master/main.dart';
 
 void main() {
@@ -207,9 +208,24 @@ void main() {
     expect(find.byTooltip('Audio settings'), findsOneWidget);
     await tester.tap(find.byTooltip('Audio settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Block drop sound'), findsOneWidget);
-    expect(find.text('Voice announcements'), findsNothing);
-    expect(find.text('Background music'), findsNothing);
+    expect(find.text('Sound effects'), findsOneWidget);
+    expect(find.text('Voice callouts'), findsOneWidget);
+    expect(find.text('Background music'), findsOneWidget);
+
+    final switches = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == 'Switch',
+    );
+    expect(switches, findsNWidgets(3));
+    await tester.tap(switches.at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(switches.at(2));
+    await tester.pumpAndSettle();
+
+    final store = ProgressStore();
+    final snapshot = await store.load();
+    expect(snapshot.musicEnabled, isFalse);
+    expect(snapshot.voiceEnabled, isFalse);
+    expect(snapshot.effectsEnabled, isTrue);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

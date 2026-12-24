@@ -396,6 +396,7 @@ void main() {
     expect(snapshot.completedLevels, {1, 2, 3});
     expect(snapshot.adventureRewards, 9);
     expect(snapshot.musicEnabled, isFalse);
+    expect(snapshot.effectsEnabled, isTrue);
     expect(snapshot.voiceEnabled, isFalse);
   });
 }
