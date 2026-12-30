@@ -58,39 +58,54 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       key: const ValueKey('splash-screen'),
-      backgroundColor: navyBg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              return SizedBox.expand(
-                child: Column(
-                  children: [
-                    Opacity(
-                      opacity: _title.value,
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - _title.value) * -18),
-                        child: const BlockMasterWordmark(fontSize: 30),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Expanded(
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: _AssemblingLogo(
-                            gather: _gather.value,
-                            settle: _settle.value.clamp(0, 1),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF5B6FE0),
+              Color(0xFF3D4C9A),
+              Color(0xFF243066),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                return SizedBox.expand(
+                  child: Column(
+                    children: [
+                      Opacity(
+                        opacity: _title.value,
+                        child: Transform.translate(
+                          offset: Offset(0, (1 - _title.value) * -22),
+                          child: Transform.scale(
+                            scale: .92 + _title.value * .08,
+                            child: const BlockMasterSplashTitle(fontSize: 36),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                      const SizedBox(height: 18),
+                      Expanded(
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _AssemblingLogo(
+                              gather: _gather.value,
+                              settle: _settle.value.clamp(0, 1),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

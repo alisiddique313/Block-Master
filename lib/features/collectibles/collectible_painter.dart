@@ -109,14 +109,39 @@ class CollectibleToken extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: glow.withValues(alpha: .34),
-              blurRadius: size * .42,
-              spreadRadius: 0.5,
+              color: glow.withValues(alpha: .46),
+              blurRadius: size * .55,
+              spreadRadius: 1,
             ),
           ],
         ),
         child: CustomPaint(painter: CollectiblePainter(item: item)),
       ),
+    );
+  }
+}
+
+class ShrinkingCollectible extends StatelessWidget {
+  const ShrinkingCollectible({
+    super.key,
+    required this.item,
+    required this.size,
+  });
+
+  final int item;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 1, end: .08),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeInCubic,
+      builder: (context, scale, child) => Opacity(
+        opacity: (scale * 1.15).clamp(0.0, 1.0),
+        child: Transform.scale(scale: scale, child: child),
+      ),
+      child: CollectibleToken(item: item, size: size),
     );
   }
 }
