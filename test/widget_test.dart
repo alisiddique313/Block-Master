@@ -23,14 +23,26 @@ void main() {
     expect(find.byKey(const ValueKey('splash-block-2')), findsOneWidget);
     expect(find.byKey(const ValueKey('splash-block-3')), findsOneWidget);
     expect(find.text('BLOCK MASTER'), findsOneWidget);
-    expect(find.text('CLASSIC'), findsNothing);
+    expect(find.text('Classic'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('splash-screen')), findsNothing);
-    expect(find.text('CLASSIC'), findsOneWidget);
-    expect(find.text('ADVENTURE'), findsOneWidget);
+    expect(find.text('Classic'), findsOneWidget);
+    expect(find.text('Adventure'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('mode-classic-button')),
+            matching: find.byWidgetPredicate(
+                (widget) => widget.runtimeType.toString() == 'Icon')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('mode-adventure-button')),
+            matching: find.byWidgetPredicate(
+                (widget) => widget.runtimeType.toString() == 'Icon')),
+        findsOneWidget);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -45,13 +57,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BLOCK MASTER'), findsWidgets);
-    expect(find.text('ADVENTURE'), findsOneWidget);
-    expect(find.text('CLASSIC'), findsOneWidget);
+    expect(find.text('Adventure'), findsOneWidget);
+    expect(find.text('Classic'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mode-adventure-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mode-classic-button')), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('mode-adventure-button')),
+            matching: find.byWidgetPredicate(
+                (widget) => widget.runtimeType.toString() == 'Icon')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('mode-classic-button')),
+            matching: find.byWidgetPredicate(
+                (widget) => widget.runtimeType.toString() == 'Icon')),
+        findsOneWidget);
     expect(find.text('START'), findsNothing);
 
-    await tester.tap(find.text('ADVENTURE'));
+    await tester.tap(find.text('Adventure'));
     await tester.pumpAndSettle();
-    expect(find.text('YOUR JOURNEY'), findsOneWidget);
+    expect(find.text('Adventure Mode'), findsOneWidget);
     expect(find.text('1'), findsWidgets);
     expect(find.text('LOCKED'), findsWidgets);
 
@@ -67,7 +93,7 @@ void main() {
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
     expect(find.text('SCORE'), findsOneWidget);
     expect(find.text('BEST'), findsOneWidget);
@@ -147,7 +173,7 @@ void main() {
 
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('tray-piece-0')));
@@ -182,7 +208,7 @@ void main() {
 
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ADVENTURE'));
+    await tester.tap(find.text('Adventure'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1').first);
     await tester.pumpAndSettle();

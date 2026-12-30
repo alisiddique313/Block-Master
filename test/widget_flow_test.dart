@@ -19,14 +19,14 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(Scrollable), findsNothing);
 
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('SCORE'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ADVENTURE'));
+    await tester.tap(find.text('Adventure'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1').first);
     await tester.pumpAndSettle();
@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(Scrollable), findsNothing);
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('SCORE'), findsOneWidget);
@@ -58,12 +58,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ADVENTURE'));
+    await tester.tap(find.text('Adventure'));
     await tester.pumpAndSettle();
     expect(find.text('LOCKED'), findsWidgets);
     await tester.tap(find.text('2').first);
     await tester.pumpAndSettle();
-    expect(find.text('YOUR JOURNEY'), findsOneWidget);
+    expect(find.text('Adventure Mode'), findsOneWidget);
     expect(find.text('SCORE'), findsNothing);
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -75,7 +75,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
     expect(find.text('PAUSE'), findsOneWidget);
     await tester.tap(find.text('PAUSE'));
@@ -96,7 +96,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const BlockMasterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CLASSIC'));
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('tray-piece-0')));

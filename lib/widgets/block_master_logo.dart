@@ -124,3 +124,66 @@ class BlockMasterWordmark extends StatelessWidget {
     );
   }
 }
+
+class BlockMasterSplashTitle extends StatelessWidget {
+  const BlockMasterSplashTitle({super.key, this.fontSize = 38});
+
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('splash-title'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFFFFF),
+              Color(0xFFFFE7A3),
+              Color(0xFFFFC14D),
+            ],
+          ).createShader(bounds),
+          child: Text(
+            'BLOCK MASTER',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 3.4,
+              height: 1,
+              shadows: const [
+                Shadow(
+                  color: Color(0xAA1A1448),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: const Color(0x66FFE08A)),
+          ),
+          child: const Text(
+            'PUZZLE  •  BLAST  •  COLLECT',
+            style: TextStyle(
+              color: Color(0xFFFFE7A3),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.8,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
